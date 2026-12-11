@@ -45,6 +45,8 @@
   .card.min .cardbody{display:none}
   .card.min .cardhdr{padding-bottom:0}
   .bub{background:#111a2e;border:1px solid var(--line);border-radius:12px;padding:8px 11px;margin:5px 0;font-size:14px;color:var(--ink);word-break:break-word;line-height:1.35}
+  #card{max-height:48vh}
+  #cardBody{overflow:auto;overscroll-behavior:contain}
   @keyframes needpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,207,92,.5)}50%{box-shadow:0 0 16px 3px rgba(255,207,92,.9)}}
   .needon{animation:needpulse 1s infinite;border:2px solid var(--gold)!important;color:#fff;font-weight:700}
   h3{margin:4px 0 10px;font-size:16px}.note{font-size:12px;color:var(--dim);line-height:1.5;margin-top:10px}
@@ -59,19 +61,20 @@
 <div class="card" id="card">
   <div class="cardhdr" onclick="toggleCard()"><span>🛷 Rider controls</span><span id="cardChev">▾</span></div>
   <div class="cardbody" id="cardBody">
-    <div class="hint" style="margin:0 0 6px">📢 Message board — posts scroll across watchers' screens · tap the thread to open it full-screen</div>
-    <div id="msgFeed" onclick="openMsgSheet()" style="height:150px;overflow:auto;background:#0a0e1a;border:1px solid var(--line);border-radius:12px;padding:4px 8px;cursor:pointer"></div>
-    <div class="row" style="margin-top:8px"><input id="msgIn" maxlength="120" placeholder="Type a message…" style="flex:1;min-width:0;background:#fff;border:1px solid var(--line);color:#111;border-radius:10px;padding:11px;font-size:15px"><button class="gold" onclick="postMsg('msgIn')">Send</button></div>
-    <div class="hint" style="margin-top:12px">🎶 Play your own Christmas music through your phone:</div>
-    <div class="row">
-      <button onclick="window.open('https://open.spotify.com/search/christmas','_blank')">Spotify</button>
-      <button onclick="window.open('https://www.pandora.com/search/christmas/all','_blank')">Pandora</button>
-      <button onclick="window.open('https://music.apple.com/us/search?term=christmas','_blank')">Apple Music</button>
-      <button onclick="window.open('https://music.youtube.com/search?q=christmas','_blank')">YouTube</button>
-    </div>
-    <div class="row" style="margin-top:12px"><button id="shareBtn" class="needon" onclick="toggleShare()">📡 Start — share my location</button></div>
-    <div class="hint">One tap shares your location <b>and</b> keeps your screen awake — both at once. First time you'll enter the rider code; then your rig joins the train. Keep the app open and on top.</div>
-    <div id="rstat" style="font-size:12px;color:var(--gold);margin-top:6px;min-height:15px"></div>
+    <div class="hint" style="margin:0 0 4px">📢 Board — tap to open full · scrolls on watchers' screens</div>
+    <div id="msgFeed" onclick="openMsgSheet()" style="height:82px;overflow:auto;background:#0a0e1a;border:1px solid var(--line);border-radius:12px;padding:4px 8px;cursor:pointer"></div>
+    <div class="row" style="margin-top:6px"><input id="msgIn" maxlength="120" placeholder="Type a message…" style="flex:1;min-width:0;background:#fff;border:1px solid var(--line);color:#111;border-radius:10px;padding:10px;font-size:15px"><button class="gold" onclick="postMsg('msgIn')">Send</button></div>
+    <div class="row" style="margin-top:8px"><button onclick="openMusicSheet()">🎶 Music</button><button id="shareBtn" class="needon" style="flex:2" onclick="toggleShare()">📡 Share my location</button></div>
+    <div id="rstat" style="font-size:12px;color:var(--gold);margin-top:5px;min-height:15px">First tap asks the rider code, then keeps your screen awake too.</div>
+  </div>
+</div>
+
+<div class="sheet" id="musicSheet" onclick="if(event.target===this)closeMusicSheet()">
+  <div class="sheet-inner"><div class="grab"></div>
+  <h3>🎶 Play your own Christmas music</h3>
+  <div class="row"><button onclick="window.open('https://open.spotify.com/search/christmas','_blank')">Spotify</button><button onclick="window.open('https://www.pandora.com/search/christmas/all','_blank')">Pandora</button></div>
+  <div class="row" style="margin-top:8px"><button onclick="window.open('https://music.apple.com/us/search?term=christmas','_blank')">Apple Music</button><button onclick="window.open('https://music.youtube.com/search?q=christmas','_blank')">YouTube</button></div>
+  <div class="note" style="margin-top:12px">Start your music, then come back to this app and leave it on top so your location keeps sharing.</div>
   </div>
 </div>
 
@@ -154,7 +157,7 @@ let sharing=false,sw=null,lastLL=null;
 function bearingOf(a,b){const r=Math.PI/180,y=Math.sin((b[1]-a[1])*r)*Math.cos(b[0]*r),x=Math.cos(a[0]*r)*Math.sin(b[0]*r)-Math.sin(a[0]*r)*Math.cos(b[0]*r)*Math.cos((b[1]-a[1])*r);return (Math.atan2(y,x)/r+360)%360;}
 function geoDist(a,b){const r=Math.PI/180,R=6371000,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r,s=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(s));}
 async function toggleShare(){const b=document.getElementById('shareBtn');
-  if(sharing){sharing=false;if(sw!==null)navigator.geolocation.clearWatch(sw);b.classList.remove('on');b.classList.add('needon');b.textContent='📡 Start — share my location';releaseWake();
+  if(sharing){sharing=false;if(sw!==null)navigator.geolocation.clearWatch(sw);b.classList.remove('on');b.classList.add('needon');b.textContent='📡 Share my location';releaseWake();
     try{await sb.from('rider_positions').delete().eq('device_id',DEVICE);}catch(e){}
     if(youM){map.removeLayer(youM);youM=null;}return;}
   if(!rideOpen()&&!TEST){const rs=document.getElementById('rstat');if(rs)rs.textContent='🔒 Sharing opens Sat Dec 12, 1 PM. To test now, add ?test=1 to the end of the link.';alert('Location sharing is only open on ride day — Saturday, Dec 12, 1:00 PM to midnight. See you then!');return;}
@@ -163,7 +166,7 @@ async function toggleShare(){const b=document.getElementById('shareBtn');
     if(c!==RIDE_CODE){alert('That code isn\'t right. Ask the ride organizer for the rider code.');return;}
     localStorage.setItem('ytr_code_ok','1');}
   if(!RNAME){RNAME=((prompt('Name for your rig (shows on the map):','')||'').trim()).slice(0,24);localStorage.setItem('ytr_name',RNAME);}
-  sharing=true;b.classList.add('on');b.classList.remove('needon');b.textContent='✅ Live — sharing & screen on';requestWake();document.getElementById('card').classList.add('min');
+  sharing=true;b.classList.add('on');b.classList.remove('needon');b.textContent='✅ Sharing — live';requestWake();document.getElementById('card').classList.add('min');
   lastLL=null;
   sw=navigator.geolocation.watchPosition(async p=>{const ll=[p.coords.latitude,p.coords.longitude];
     let hd=p.coords.heading;if((hd==null||isNaN(hd))&&lastLL&&geoDist(lastLL,ll)>3)hd=bearingOf(lastLL,ll);if(hd==null||isNaN(hd))hd=0;lastLL=ll;
@@ -208,6 +211,8 @@ async function loadMsgs(){try{const since=new Date(Date.now()-6*3600*1000).toISO
 loadMsgs();setInterval(loadMsgs,8000);
 function openMsgSheet(){document.getElementById('msgSheet').classList.add('open');loadMsgs();}
 function closeMsgSheet(){document.getElementById('msgSheet').classList.remove('open');}
+function openMusicSheet(){document.getElementById('musicSheet').classList.add('open');}
+function closeMusicSheet(){document.getElementById('musicSheet').classList.remove('open');}
 async function postMsg(inputId){const i=document.getElementById(inputId||'msgIn');if(!i)return;const body=(i.value||'').trim();if(!body)return;
   if(localStorage.getItem('ytr_code_ok')!=='1'){const c=((prompt('Enter the rider code to post:','')||'').trim().toUpperCase());if(c!==RIDE_CODE){alert('That code isn\'t right — posting is for riders.');return;}localStorage.setItem('ytr_code_ok','1');}
   const rs=document.getElementById('rstat');
