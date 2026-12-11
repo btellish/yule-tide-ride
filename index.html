@@ -305,7 +305,11 @@ function fillTrain(realN,back,front){const need=Math.max(0,5-realN);
   }}
 async function loadLive(){try{const{data,error}=await sb.from('rider_positions').select('*');if(error)throw error;renderLive(data);}catch(e){const dd=document.getElementById('dbg');if(dd)dd.textContent='⚠️ can\'t reach live data: '+(e.message||e);}}
 /* Polling, not a live WebSocket: every viewer just re-queries every 5s, so a big public (Facebook) crowd won't hit Supabase's realtime connection cap. */
-loadLive();setInterval(loadLive,3000);
+/* ?sim=N : client-side dry run — spawns N fake rigs moving along the route as a train (no database writes). */
+const SIMN=Math.min(60,Math.max(0,parseInt(new URLSearchParams(location.search).get('sim')||'0',10)));
+let simLead=120;
+function simTick(){const c=cumDist(ROUTE),len=c[c.length-1];const rows=[];for(let i=0;i<SIMN;i++){const d=simLead-i*GAP;if(d<0)continue;const pos=ptAtDist(ROUTE,d),ah=ptAtDist(ROUTE,Math.min(len,d+8));rows.push({device_id:'sim_'+i,name:'Rig '+(i+1),lat:pos[0],lng:pos[1],heading:bearing(pos,ah),updated_at:new Date().toISOString()});}renderLive(rows);simLead+=9;if(simLead>len+SIMN*GAP)simLead=120;}
+if(SIMN>0){simTick();setInterval(simTick,1000);}else{loadLive();setInterval(loadLive,3000);}
 /* ===== rider message ticker ===== */
 let lastTicker='';
 async function loadMessages(){try{const since=new Date(Date.now()-3*3600*1000).toISOString();
