@@ -34,7 +34,7 @@
   .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
   .fab{position:absolute;right:12px;z-index:600;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);
     background:rgba(17,23,40,.94);color:var(--ink);font-size:20px;display:flex;align-items:center;justify-content:center}
-  #fabInfo{top:108px}#fabEdit{top:162px}#fabRoute{bottom:134px}
+  #fabInfo{top:104px}#fabEdit{top:158px}#fabRoute{bottom:134px}
   .editbar{position:absolute;top:52px;left:10px;right:10px;z-index:600;display:none;background:rgba(224,69,91,.14);
     border:1px solid var(--red);border-radius:12px;padding:9px 12px;font-size:13px}
   .editbar.open{display:block}.editbar .row{margin-top:8px}
@@ -42,11 +42,12 @@
   .startlbl{background:#1aa35a;color:#fff;border:0;font-weight:800;font-size:12px;letter-spacing:.5px;padding:2px 8px;border-radius:6px;box-shadow:0 0 6px rgba(0,0,0,.55)}
   .startlbl:before{display:none}
   .routeband{mix-blend-mode:multiply}
-  .ticker{position:absolute;top:52px;left:0;right:0;z-index:595;background:rgba(10,14,26,.94);border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap;display:none}
+  #boardWrap{position:absolute;top:44px;left:0;right:0;z-index:595;cursor:pointer}
+  .ticker{position:relative;background:rgba(10,14,26,.94);border-top:1px solid var(--line);overflow:hidden;white-space:nowrap;display:none}
   .ticker.on{display:block}
-  #tickerInner{display:inline-block;padding:11px 0;color:var(--gold);font-weight:800;font-size:20px;animation:tscroll 18s linear infinite;will-change:transform}
+  #tickerInner{display:inline-block;padding:8px 0;color:var(--gold);font-weight:800;font-size:16px;animation:tscroll 18s linear infinite;will-change:transform}
   .ticker.static #tickerInner{animation:none;padding-left:12px}
-  .tickhint{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;padding:0 14px 0 30px;font-size:15px;font-weight:800;color:var(--gold);white-space:nowrap;pointer-events:none;background:linear-gradient(90deg,rgba(10,14,26,0),rgba(10,14,26,.96) 45%)}
+  .taplabel{text-align:center;font-size:11px;font-weight:700;color:var(--gold);background:rgba(10,14,26,.82);padding:2px 0 3px;border-bottom:1px solid var(--line)}
   @keyframes tscroll{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
   .xl{animation:tw .8s steps(1,end) infinite}.xl:nth-of-type(even){animation-delay:.4s}
   @keyframes tw{0%,49%{opacity:1}50%,100%{opacity:.08}}
@@ -64,7 +65,10 @@
 <div class="lights"></div>
 <div id="map"></div>
 <div class="topbar"><div class="title"><span class="dot"></span>Yule Tide Ride</div><div class="tag">👀 Watch</div></div>
-<div class="ticker on static" id="ticker" onclick="openBoard()" style="cursor:pointer"><div id="tickerInner">📢 Message board &amp; rider photos</div><div class="tickhint">Tap to open ▸</div></div>
+<div id="boardWrap" onclick="openBoard()">
+  <div class="ticker on static" id="ticker"><div id="tickerInner">📢 Message board &amp; rider photos</div></div>
+  <div class="taplabel">👆 Tap to open the board</div>
+</div>
 
 <button class="fab" id="fabEdit" onclick="toggleEdit()" title="Edit route">✎</button>
 <button class="fab" id="fabInfo" onclick="openSheet()" title="Route">ℹ︎</button>
