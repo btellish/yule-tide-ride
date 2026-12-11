@@ -63,7 +63,7 @@
   <div class="cardbody" id="cardBody">
     <div class="hint" style="margin:0 0 4px">📢 Board — tap to open full · scrolls on watchers' screens</div>
     <div id="msgFeed" onclick="openMsgSheet()" style="height:82px;overflow:auto;background:#0a0e1a;border:1px solid var(--line);border-radius:12px;padding:4px 8px;cursor:pointer"></div>
-    <div class="row" style="margin-top:6px"><input id="msgIn" maxlength="120" placeholder="Type a message…" style="flex:1;min-width:0;background:#fff;border:1px solid var(--line);color:#111;border-radius:10px;padding:10px;font-size:15px"><button class="gold" onclick="postMsg('msgIn')">Send</button></div>
+    <div class="row" style="margin-top:6px"><input id="msgIn" maxlength="120" placeholder="Type a message…" style="flex:1;min-width:0;background:#fff;border:1px solid var(--line);color:#111;border-radius:10px;padding:10px;font-size:15px"><button onclick="pickPhoto()" title="Add photo" style="padding:10px 12px">📷</button><button class="gold" onclick="postMsg('msgIn')">Send</button></div>
     <div class="row" style="margin-top:8px"><button onclick="openMusicSheet()">🎶 Music</button><button id="shareBtn" class="needon" style="flex:2" onclick="toggleShare()">📡 Share my location</button></div>
     <div id="rstat" style="font-size:12px;color:var(--gold);margin-top:5px;min-height:15px">First tap asks the rider code, then keeps your screen awake too.</div>
   </div>
@@ -82,9 +82,11 @@
   <div class="sheet-inner"><div class="grab"></div>
   <h3>📢 Message board</h3>
   <div id="msgFeedBig" style="max-height:58vh;overflow:auto"></div>
-  <div class="row" style="margin-top:10px"><input id="msgInBig" maxlength="120" placeholder="Type a message…" style="flex:1;min-width:0;background:#fff;border:1px solid var(--line);color:#111;border-radius:10px;padding:11px;font-size:15px"><button class="gold" onclick="postMsg('msgInBig')">Send</button></div>
+  <div class="row" style="margin-top:10px"><input id="msgInBig" maxlength="120" placeholder="Type a message…" style="flex:1;min-width:0;background:#fff;border:1px solid var(--line);color:#111;border-radius:10px;padding:11px;font-size:15px"><button onclick="pickPhoto()" title="Add photo" style="padding:11px 13px">📷</button><button class="gold" onclick="postMsg('msgInBig')">Send</button></div>
   </div>
 </div>
+
+<input type="file" id="photoIn" accept="image/*" style="display:none" onchange="onPhoto(event)">
 
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()">
   <div class="sheet-inner"><div class="grab"></div>
@@ -203,20 +205,54 @@ function closeSheet(){document.getElementById('sheet').classList.remove('open');
 function toggleCard(){document.getElementById('card').classList.toggle('min');}
 function esc(s){return (s||'').replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c];});}
 async function loadMsgs(){try{const since=new Date(Date.now()-6*3600*1000).toISOString();
-  const{data,error}=await sb.from('ride_messages').select('body,created_at').gte('created_at',since).order('created_at',{ascending:true}).limit(100);
+  const{data,error}=await sb.from('ride_messages').select('id,body,media_url,device_id,created_at').gte('created_at',since).order('created_at',{ascending:true}).limit(100);
   if(error)return;const rows=data||[];
-  const html=rows.length?rows.map(function(m){return '<div class="bub">🎄 '+esc(m.body)+'</div>';}).join(''):'<div style="color:var(--dim);padding:6px">No messages yet — post the first one!</div>';
+  const html=rows.length?rows.map(function(m){
+    const mine=m.device_id&&m.device_id===DEVICE;
+    const del=mine?'<button onclick="delMsg(event,'+m.id+',\''+(m.media_url?encodeURIComponent(m.media_url):'')+'\')" title="Delete" style="float:right;background:#3a1420;border:1px solid var(--line);color:#f78;border-radius:6px;width:24px;height:24px;line-height:1;padding:0;cursor:pointer;font-size:15px">×</button>':'';
+    let body=m.media_url?('<img src="'+m.media_url+'" style="max-width:100%;border-radius:8px;display:block;margin-top:2px">'+(m.body?'<div style="margin-top:4px">'+esc(m.body)+'</div>':'')):('🎄 '+esc(m.body));
+    return '<div class="bub">'+del+body+'<div style="clear:both"></div></div>';
+  }).join(''):'<div style="color:var(--dim);padding:6px">No messages yet — post the first one!</div>';
   ['msgFeed','msgFeedBig'].forEach(function(id){const f=document.getElementById(id);if(!f)return;const atBottom=f.scrollHeight-f.scrollTop-f.clientHeight<50;f.innerHTML=html;if(atBottom)f.scrollTop=f.scrollHeight;});
 }catch(e){}}
+function ensureCode(){
+  if(localStorage.getItem('ytr_code_ok')==='1')return true;
+  const c=((prompt('Enter the rider code to post:','')||'').trim().toUpperCase());
+  if(c!==RIDE_CODE){alert('That code isn\'t right — posting is for riders.');return false;}
+  localStorage.setItem('ytr_code_ok','1');return true;
+}
+function shrinkImage(file){return new Promise(function(res){
+  try{const img=new Image();const url=URL.createObjectURL(file);
+  img.onload=function(){let w=img.width,h=img.height;const M=1280;
+    if(w>h&&w>M){h=Math.round(h*M/w);w=M;}else if(h>=w&&h>M){w=Math.round(w*M/h);h=M;}
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+    URL.revokeObjectURL(url);c.toBlob(function(b){res(b||file);},'image/jpeg',0.8);};
+  img.onerror=function(){URL.revokeObjectURL(url);res(file);};img.src=url;}catch(e){res(file);}
+});}
+function pickPhoto(){if(!ensureCode())return;document.getElementById('photoIn').click();}
+async function onPhoto(ev){const file=ev.target.files&&ev.target.files[0];ev.target.value='';if(!file)return;
+  const rs=document.getElementById('rstat');if(rs)rs.textContent='📷 uploading photo…';
+  try{const blob=await shrinkImage(file);const path=DEVICE+'/'+Date.now()+'.jpg';
+    const{error:ue}=await sb.storage.from('ride-media').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(ue)throw ue;
+    const url=sb.storage.from('ride-media').getPublicUrl(path).data.publicUrl;
+    const{error:ie}=await sb.from('ride_messages').insert({body:'',media_url:url,device_id:DEVICE});if(ie)throw ie;
+    if(rs)rs.textContent='📷 photo posted';loadMsgs();
+  }catch(e){if(rs)rs.textContent='⚠️ photo failed: '+(e.message||e);}}
+async function delMsg(ev,id,encUrl){ev.stopPropagation();if(!confirm('Delete this?'))return;
+  const rs=document.getElementById('rstat');
+  try{const{error}=await sb.from('ride_messages').delete().eq('id',id).eq('device_id',DEVICE);if(error)throw error;
+    if(encUrl){const u=decodeURIComponent(encUrl);const p=u.split('/ride-media/')[1];if(p){try{await sb.storage.from('ride-media').remove([p]);}catch(e){}}}
+    loadMsgs();
+  }catch(e){if(rs)rs.textContent='⚠️ delete failed: '+(e.message||e);}}
 loadMsgs();setInterval(loadMsgs,8000);
 function openMsgSheet(){document.getElementById('msgSheet').classList.add('open');loadMsgs();}
 function closeMsgSheet(){document.getElementById('msgSheet').classList.remove('open');}
 function openMusicSheet(){document.getElementById('musicSheet').classList.add('open');}
 function closeMusicSheet(){document.getElementById('musicSheet').classList.remove('open');}
 async function postMsg(inputId){const i=document.getElementById(inputId||'msgIn');if(!i)return;const body=(i.value||'').trim();if(!body)return;
-  if(localStorage.getItem('ytr_code_ok')!=='1'){const c=((prompt('Enter the rider code to post:','')||'').trim().toUpperCase());if(c!==RIDE_CODE){alert('That code isn\'t right — posting is for riders.');return;}localStorage.setItem('ytr_code_ok','1');}
+  if(!ensureCode())return;
   const rs=document.getElementById('rstat');
-  try{const{error}=await sb.from('ride_messages').insert({body:body.slice(0,120)});if(error)throw error;i.value='';if(rs)rs.textContent='📢 posted';loadMsgs();}catch(e){if(rs)rs.textContent='⚠️ post failed: '+(e.message||e);}}
+  try{const{error}=await sb.from('ride_messages').insert({body:body.slice(0,120),device_id:DEVICE});if(error)throw error;i.value='';if(rs)rs.textContent='📢 posted';loadMsgs();}catch(e){if(rs)rs.textContent='⚠️ post failed: '+(e.message||e);}}
 // Safety: if the app is left open, auto-stop sharing when the ride window closes.
 setInterval(()=>{if(sharing&&!rideOpen()&&!TEST)toggleShare();},30000);
 </script>

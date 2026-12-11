@@ -273,9 +273,9 @@ loadLive();setInterval(loadLive,3000);
 /* ===== rider message ticker ===== */
 let lastTicker='';
 async function loadMessages(){try{const since=new Date(Date.now()-3*3600*1000).toISOString();
-  const{data,error}=await sb.from('ride_messages').select('body,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(8);
+  const{data,error}=await sb.from('ride_messages').select('body,media_url,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(8);
   if(error)return;const t=document.getElementById('ticker'),inner=document.getElementById('tickerInner');
-  const msgs=(data||[]).map(m=>m.body).reverse();
+  const msgs=(data||[]).map(m=>(m.body&&m.body.trim())?m.body:(m.media_url?'📷 photo on the board':'')).filter(Boolean).reverse();
   if(!msgs.length){t.classList.remove('on');lastTicker='';return;}
   const txt='🎄     '+msgs.join('     🎄     ')+'     ';
   if(txt!==lastTicker){inner.textContent=txt;lastTicker=txt;}
