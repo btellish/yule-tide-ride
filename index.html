@@ -110,8 +110,12 @@
 const ROLE='watch';
 let WAYPOINTS=[[40.58706,-80.47572],[40.5862,-80.4628],[40.64246,-80.49804],[40.63903,-80.49855],[40.59222,-80.46917],[40.58209,-80.46744],[40.56207,-80.46250],[40.55867,-80.43749],[40.54626,-80.42874],[40.53078,-80.44632],[40.515,-80.540],[40.55313,-80.51564],[40.58706,-80.47572]];
 let ROUTE=WAYPOINTS.slice();
-function buildRoute(){
-  ROUTE=WAYPOINTS.slice();
+async function buildRoute(){
+  try{const c=WAYPOINTS.map(p=>p[1]+','+p[0]).join(';');
+    const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+c+'?overview=full&geometries=geojson');
+    const j=await r.json();
+    ROUTE=(j.routes&&j.routes[0])?j.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]):WAYPOINTS.slice();
+  }catch(e){ROUTE=WAYPOINTS.slice();}
   line.setLatLngs(ROUTE);line.setStyle({opacity:0});glow.setLatLngs(ROUTE);startM.setLatLng(ROUTE[0]);
   computeWp();styleRoute();drawNums();
   try{map.fitBounds(line.getBounds(),{padding:[40,40]});}catch(e){}
