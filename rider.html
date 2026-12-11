@@ -34,8 +34,8 @@
   .hint{font-size:11px;color:var(--dim);text-align:center;margin-top:7px;line-height:1.4}
   .fab{position:absolute;right:12px;bottom:206px;z-index:600;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:rgba(17,23,40,.94);color:var(--ink);font-size:20px;display:flex;align-items:center;justify-content:center}
   .rig{filter:drop-shadow(0 0 7px var(--gold)) drop-shadow(0 0 14px var(--accent))}
-  .xl{animation:tw 1s infinite alternate}.xl:nth-of-type(even){animation-delay:.5s}
-  @keyframes tw{0%{opacity:.35}100%{opacity:1}}
+  .xl{animation:tw .8s steps(1,end) infinite}.xl:nth-of-type(even){animation-delay:.4s}
+  @keyframes tw{0%,49%{opacity:1}50%,100%{opacity:.08}}
   .sheet{position:absolute;inset:0;z-index:800;background:rgba(6,9,16,.6);display:none}.sheet.open{display:block}
   .sheet-inner{position:absolute;left:0;right:0;bottom:0;max-height:82%;overflow:auto;background:var(--panel);border-top-left-radius:18px;border-top-right-radius:18px;border-top:1px solid var(--line);padding:16px 16px 28px}
   .grab{width:40px;height:4px;border-radius:2px;background:#33405f;margin:0 auto 12px}
