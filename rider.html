@@ -88,7 +88,7 @@
 const ROLE='rider';
 const RIDE_CODE='YULE2026'; // riders enter this once to unlock location sharing
 // Location sharing only works during the ride-day window (America/New_York). Change these two lines if the date/time moves.
-const RIDE_START=new Date('2026-12-11T00:00:00-05:00').getTime(); // TEMP: opened early for testing — restore to 2026-12-12T13:00:00-05:00 before the ride
+const RIDE_START=new Date('2026-12-11T00:00:00-05:00').getTime(); // sharing open now through end of ride day (per Bob)
 const RIDE_END=new Date('2026-12-13T00:00:00-05:00').getTime();
 function rideOpen(){const n=Date.now();return n>=RIDE_START&&n<=RIDE_END;}
 const TEST=/[?&]test=1/.test(location.search); // add ?test=1 to the rider link to try sharing before ride day
