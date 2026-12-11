@@ -39,6 +39,11 @@
   .sheet{position:absolute;inset:0;z-index:800;background:rgba(6,9,16,.6);display:none}.sheet.open{display:block}
   .sheet-inner{position:absolute;left:0;right:0;bottom:0;max-height:82%;overflow:auto;background:var(--panel);border-top-left-radius:18px;border-top-right-radius:18px;border-top:1px solid var(--line);padding:16px 16px 28px}
   .grab{width:40px;height:4px;border-radius:2px;background:#33405f;margin:0 auto 12px}
+  .cardhdr{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:14px;color:var(--gold);cursor:pointer;padding:0 2px 10px}
+  #cardChev{color:var(--dim);transition:transform .2s}
+  .card.min #cardChev{transform:rotate(-90deg)}
+  .card.min .cardbody{display:none}
+  .card.min .cardhdr{padding-bottom:0}
   h3{margin:4px 0 10px;font-size:16px}.note{font-size:12px;color:var(--dim);line-height:1.5;margin-top:10px}
 </style>
 </head>
@@ -48,24 +53,27 @@
 <div class="topbar"><div class="title"><span class="dot"></span>Yule Tide Ride</div><div class="tag">🛷 Rider</div></div>
 <button class="fab" onclick="openSheet()" title="Info">ℹ︎</button>
 
-<div class="card">
-  <div class="music">
-    <div class="big" id="musicBig">Music ready</div>
-    <div class="songsel" id="songSel"></div>
-    <div class="row"><button class="gold" id="syncBtn" onclick="syncPlay()">🔔 Sync &amp; Play</button><button id="stopBtn" onclick="stopMusic()">■ Stop</button></div>
-    <div class="hint" id="musicHint">Everyone taps Sync &amp; Play together — playback locks to the clock so all rigs match. Works offline.</div>
+<div class="card" id="card">
+  <div class="cardhdr" onclick="toggleCard()"><span>🛷 Rider controls</span><span id="cardChev">▾</span></div>
+  <div class="cardbody" id="cardBody">
+    <div class="hint" style="margin:0 0 6px">🎶 Play your own Christmas music through your phone:</div>
+    <div class="row">
+      <button onclick="window.open('https://open.spotify.com/search/christmas','_blank')">Spotify</button>
+      <button onclick="window.open('https://music.apple.com/us/search?term=christmas','_blank')">Apple Music</button>
+      <button onclick="window.open('https://music.youtube.com/search?q=christmas','_blank')">YouTube</button>
+    </div>
+    <div class="row" style="margin-top:9px"><button id="shareBtn" onclick="toggleShare()">📡 Share my location: OFF</button></div>
+    <div class="hint">First time, you'll enter the rider code. Once on, your rig shows up in the train for everyone watching.</div>
+    <div class="row"><button id="wakeBtn" onclick="toggleWake()">🔆 Keep screen awake: OFF</button></div>
+    <div class="hint">Flips on by itself when you share. Keep the app open and on top so your spot keeps updating.</div>
   </div>
-  <div class="row"><button id="shareBtn" onclick="toggleShare()">📡 Share my location: OFF</button></div>
-  <div class="hint">First time, you'll enter the rider code. Once on, your rig shows up in the train for everyone watching.</div>
-  <div class="row"><button id="wakeBtn" onclick="toggleWake()">🔆 Keep screen awake: OFF</button></div>
-  <div class="hint">Flips on by itself when you share. Keep the app open and on top so your spot keeps updating.</div>
 </div>
 
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()">
   <div class="sheet-inner"><div class="grab"></div>
   <h3>🛷 Rider app</h3>
   <div class="note"><b>This is the RIDER app</b> — only open it if you’re driving in the parade. It shares your location so watchers can see the train. Watchers use the separate Watch link.<br><br>
-  <b>Music:</b> built-in public-domain carols for now (Jingle Bells, Deck the Halls, Silent Night), clock-locked so every rig stays together with no internet. Country/rock/crooner versions get swapped in once chosen.<br><br>
+  <b>Music:</b> play your own Christmas music through your phone — tap Spotify, Apple Music, or YouTube in the controls to open your app.<br><br>
   <b>Live train:</b> turns on once the backend is wired — then every rider sharing location shows as a decorated side-by-side in the train.</div>
   </div>
 </div>
@@ -85,7 +93,6 @@ let WAYPOINTS=[[40.58706,-80.47572],[40.59445,-80.47434],[40.64246,-80.49804],[4
 let ROUTE=WAYPOINTS.slice();
 
 const map=L.map('map',{zoomControl:false}).setView([40.586,-80.49],12);
-L.control.zoom({position:'topright'}).addTo(map);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 let line=L.polyline(ROUTE,{color:'#4aa3ff',weight:5,opacity:.9}).addTo(map);
 let glow=L.polyline(ROUTE,{color:'#9cc9ff',weight:11,opacity:.18}).addTo(map);
@@ -136,7 +143,7 @@ async function toggleShare(){const b=document.getElementById('shareBtn');
     if(c!==RIDE_CODE){alert('That code isn\'t right. Ask the ride organizer for the rider code.');return;}
     localStorage.setItem('ytr_code_ok','1');}
   if(!RNAME){RNAME=((prompt('Name for your rig (shows on the map):','')||'').trim()).slice(0,24);localStorage.setItem('ytr_name',RNAME);}
-  sharing=true;b.classList.add('on');b.textContent='📡 Share my location: ON';requestWake();
+  sharing=true;b.classList.add('on');b.textContent='📡 Share my location: ON';requestWake();document.getElementById('card').classList.add('min');
   lastLL=null;
   sw=navigator.geolocation.watchPosition(async p=>{const ll=[p.coords.latitude,p.coords.longitude];
     let hd=p.coords.heading;if((hd==null||isNaN(hd))&&lastLL&&geoDist(lastLL,ll)>3)hd=bearingOf(lastLL,ll);if(hd==null||isNaN(hd))hd=0;lastLL=ll;
@@ -168,10 +175,9 @@ function tick(){const now=Date.now(),big=document.getElementById('musicBig');
   big.textContent='🔊 '+curSong+' · synced';}
 function stopMusic(){if(mt){clearInterval(mt);mt=null;}anchorT=null;lastIdx=-1;document.getElementById('syncBtn').classList.remove('on');document.getElementById('musicBig').textContent='Music ready';}
 function buildSel(){const el=document.getElementById('songSel');el.innerHTML='';Object.keys(SONGS).forEach(name=>{const c=document.createElement('div');c.className='chip'+(name===curSong?' sel':'');c.textContent=name;c.onclick=()=>{curSong=name;buildSel();if(mt)lastIdx=-1;document.getElementById('musicHint').textContent='Switched to '+name+' — tap Sync & Play together.';};el.appendChild(c);});}
-buildSel();
-
 function openSheet(){document.getElementById('sheet').classList.add('open');}
 function closeSheet(){document.getElementById('sheet').classList.remove('open');}
+function toggleCard(){document.getElementById('card').classList.toggle('min');}
 </script>
 </body>
 </html>
