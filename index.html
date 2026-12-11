@@ -67,7 +67,7 @@
 </div>
 
 <div class="card">
-  <div class="eta"><b id="etaBig">—</b><span id="etaSub">tap “Where am I?” for your arrival time</span></div>
+  <div style="font-weight:800;font-size:15px;margin-bottom:6px;color:var(--gold)">🎄 Yule Tide Ride — live train</div>
   <div id="nextRoad" style="font-size:13px;color:var(--gold);font-weight:700;margin-bottom:8px">Next: —</div>
   <div class="row">
     <button class="primary" onclick="locateMe()">📍 Where am I?</button>
@@ -183,14 +183,7 @@ function projDist(p,P){const c=cumDist(p);let best=1e18,bd=0;
     for(let s=0;s<=st;s++){const f=s/st;const Q=[A[0]+f*(B[0]-A[0]),A[1]+f*(B[1]-A[1])];const d=hav(P,Q);if(d<best){best=d;bd=c[i-1]+f*seg;}}}return{along:bd,off:best};}
 
 let SPEED=2.7,trainAlong=0,trainSpeed=null,leadHist=[],ETA_BUFFER=90;
-function updateEta(){if(!youM)return;const P=[youM.getLatLng().lat,youM.getLatLng().lng];const yr=projDist(ROUTE,P);
-  let ahead=yr.along-trainAlong;const big=document.getElementById('etaBig'),sub=document.getElementById('etaSub');
-  if(yr.off>1600){big.textContent='—';sub.textContent='you look off the route';return;}
-  if(ahead<-120){big.textContent='Passed';sub.textContent='the train already went by your spot';return;}
-  if(ahead<0)ahead=0;
-  const spd=(trainSpeed&&trainSpeed>0.4)?trainSpeed:SPEED;
-  let secs=ahead/spd-ETA_BUFFER;if(secs<0)secs=0;const m=Math.round(secs/60);
-  big.textContent=m<=0?'Get ready':('~'+m+' min');sub.textContent='until the train reaches you · '+(ahead/1609).toFixed(1)+' mi · '+(spd*2.237).toFixed(0)+' mph'+((trainSpeed&&trainSpeed>0.4)?' (live train pace)':'');}
+function updateEta(){/* ETA removed — watchers go by the live map, not a time estimate */}
 
 let demo=null;
 function toggleDemo(){const b=document.getElementById('demoBtn');if(!b)return;
@@ -198,11 +191,11 @@ function toggleDemo(){const b=document.getElementById('demoBtn');if(!b)return;
   b.textContent='■ Stop demo';trainAlong=0;trains.forEach(m=>m.setOpacity(1));placeTrain(0);const total=routeLen(ROUTE);
   demo=setInterval(()=>{trainAlong+=SPEED*2;if(trainAlong>=total)trainAlong=0;placeTrain(trainAlong);updateEta();},2000);}
 
-function locateMe(){const sub=document.getElementById('etaSub');sub.textContent='locating…';
-  if(!navigator.geolocation){sub.textContent='location not available';return;}
+function locateMe(){if(!navigator.geolocation){alert('Location not available on this device.');return;}
   navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];
-    if(youM)youM.setLatLng(ll);else youM=L.marker(ll,{icon:youIco}).addTo(map);map.setView(ll,14);updateEta();},
-    ()=>{sub.textContent='couldn’t get your location (permission?)';},{enableHighAccuracy:true,timeout:8000});}
+    if(youM)youM.setLatLng(ll);else youM=L.marker(ll,{icon:youIco}).addTo(map).bindTooltip('You');
+    liveView=false;map.setView(ll,14);},
+    ()=>{alert('Couldn’t get your location — check location permission for this site.');},{enableHighAccuracy:true,timeout:8000});}
 
 /* route editing */
 let editing=false,em=[];
@@ -254,7 +247,7 @@ function renderLive(rows){
     trains.forEach(m=>m.setOpacity(0)); /* no filler rigs — show only riders who are actually sharing */
     updateEta();
     /* keep the live rig(s) on screen so movement is visible; only re-frame when one drifts out of view */
-    try{const rb=L.latLngBounds(fresh.map(r=>[r.lat,r.lng]));if(!liveView||!map.getBounds().contains(rb)){map.fitBounds(rb.pad(0.6),{maxZoom:15});liveView=true;}}catch(e){}
+    try{const pts=fresh.map(r=>[r.lat,r.lng]);if(youM)pts.push([youM.getLatLng().lat,youM.getLatLng().lng]);const rb=L.latLngBounds(pts);if(!liveView||!map.getBounds().contains(rb)){map.fitBounds(rb.pad(0.3),{maxZoom:15});liveView=true;}}catch(e){}
     const nr=document.getElementById('nextRoad');if(nr&&wpAlong.length)nr.textContent='Next: '+nextRoad(lead);
   } else { if(!demo)trains.forEach(m=>m.setOpacity(0));trainSpeed=null;leadHist=[];liveView=false; }
   const dd=document.getElementById('dbg');if(dd)dd.textContent=haveLive?('🚂 '+fresh.length+' rider'+(fresh.length>1?'s':'')+' sharing now'):'waiting for riders to share…';
