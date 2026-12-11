@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Yule Tide Ride — Watch</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root{--bg:#0a0e1a;--panel:#111728;--line:#1d2740;--ink:#e8eefc;--dim:#8a97b8;
+    --red:#e0455b;--grn:#36c06a;--gold:#ffcf5c;--accent:#ff5470;--blue:#4aa3ff;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+  #map{position:absolute;inset:0;background:#0a0e1a}
+  .lights{position:absolute;top:0;left:0;right:0;height:5px;z-index:601;
+    background:repeating-linear-gradient(90deg,#e0455b 0 10px,#36c06a 10px 20px,#ffcf5c 20px 30px,#4aa3ff 30px 40px);opacity:.9}
+  .topbar{position:absolute;top:5px;left:0;right:0;z-index:600;display:flex;align-items:center;gap:8px;
+    padding:9px 12px;background:linear-gradient(180deg,rgba(10,14,26,.92),rgba(10,14,26,0));pointer-events:none}
+  .title{font-weight:800;font-size:16px;text-shadow:0 1px 6px #000;display:flex;align-items:center;gap:7px}
+  .title .dot{width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+  .tag{margin-left:auto;font-size:12px;font-weight:700;color:#0a0e1a;background:var(--blue);border-radius:999px;padding:4px 10px}
+  .card{position:absolute;left:10px;right:10px;bottom:10px;z-index:600;background:rgba(17,23,40,.94);
+    border:1px solid var(--line);border-radius:16px;padding:12px 14px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .eta{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+  .eta b{font-size:25px;color:var(--gold);line-height:1}
+  .eta span{color:var(--dim);font-size:13px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  button{flex:1;min-width:0;border:1px solid var(--line);background:#182138;color:var(--ink);font-size:14px;
+    font-weight:600;padding:11px 10px;border-radius:12px;cursor:pointer}
+  button:active{transform:scale(.98)}
+  button.primary{background:var(--red);border-color:var(--red)}
+  button.gold{background:var(--gold);border-color:var(--gold);color:#201700}
+  .legend{display:flex;gap:14px;margin-top:9px;font-size:12px;color:var(--dim);flex-wrap:wrap}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .fab{position:absolute;right:12px;z-index:600;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);
+    background:rgba(17,23,40,.94);color:var(--ink);font-size:20px;display:flex;align-items:center;justify-content:center}
+  #fabInfo{bottom:150px}#fabEdit{bottom:206px}#fabCam{bottom:262px}#fabRoute{bottom:318px}
+  .editbar{position:absolute;top:52px;left:10px;right:10px;z-index:600;display:none;background:rgba(224,69,91,.14);
+    border:1px solid var(--red);border-radius:12px;padding:9px 12px;font-size:13px}
+  .editbar.open{display:block}.editbar .row{margin-top:8px}
+  .rig{filter:drop-shadow(0 0 7px var(--gold)) drop-shadow(0 0 14px var(--accent))}
+  .xl{animation:tw 1s infinite alternate}.xl:nth-of-type(even){animation-delay:.5s}
+  @keyframes tw{0%{opacity:.35}100%{opacity:1}}
+  .pulse{animation:pulse 1.4s infinite}@keyframes pulse{0%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:.6}100%{transform:scale(1);opacity:1}}
+  .sheet{position:absolute;inset:0;z-index:800;background:rgba(6,9,16,.6);display:none}.sheet.open{display:block}
+  .sheet-inner{position:absolute;left:0;right:0;bottom:0;max-height:82%;overflow:auto;background:var(--panel);
+    border-top-left-radius:18px;border-top-right-radius:18px;border-top:1px solid var(--line);padding:16px 16px 28px}
+  .grab{width:40px;height:4px;border-radius:2px;background:#33405f;margin:0 auto 12px}
+  h3{margin:4px 0 10px;font-size:16px}ol{margin:0;padding-left:20px;line-height:1.5;font-size:14px;color:#cdd6ee}
+  ol li{margin-bottom:5px}.note{font-size:12px;color:var(--dim);line-height:1.5;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="lights"></div>
+<div id="map"></div>
+<div class="topbar"><div class="title"><span class="dot"></span>Yule Tide Ride</div><div class="tag">👀 Watch</div></div>
+
+<button class="fab" id="fabEdit" onclick="toggleEdit()" title="Edit route">✎</button>
+<button class="fab" id="fabInfo" onclick="openSheet()" title="Route">ℹ︎</button>
+<button class="fab" id="fabCam" onclick="openMedia()" title="Photos">📷</button>
+<button class="fab" id="fabRoute" onclick="openRoute()" title="Route order">🗺</button>
+<div class="editbar" id="editbar">
+  <b style="color:var(--gold)">Route edit mode</b> — tap to add a point, drag to move, tap a point to delete. Fix anything I got wrong.
+  <div class="row"><button onclick="undoPt()">Undo</button><button onclick="copyRoute()">Copy route</button><button class="gold" onclick="toggleEdit()">Done</button></div>
+</div>
+
+<div class="card">
+  <div class="eta"><b id="etaBig">—</b><span id="etaSub">tap “Where am I?” for your arrival time</span></div>
+  <div id="nextRoad" style="font-size:13px;color:var(--gold);font-weight:700;margin-bottom:8px">Next: —</div>
+  <div class="row">
+    <button class="primary" onclick="locateMe()">📍 Where am I?</button>
+    <button class="gold" id="demoBtn" onclick="toggleDemo()">▶ Demo the ride</button>
+  </div>
+  <div class="legend"><span><i style="background:var(--gold)"></i>The train</span><span><i style="background:var(--grn)"></i>Start/finish</span><span><i style="background:var(--accent)"></i>You</span><span><i style="background:var(--blue)"></i>Route</span></div>
+</div>
+
+<div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet-inner"><div class="grab"></div>
+  <h3>🎄 The parade route</h3>
+  <ol>
+    <li>Fairgrounds — line up ~5 PM, roll ~6 PM</li>
+    <li>Left toward Hookstown, left onto <b>Georgetown Rd</b> (Third/First/Dawson)</li>
+    <li>Left onto <b>Hill Rd</b> out; left onto <b>Pittsburgh Grade Rd</b></li>
+    <li><b>Silver Slipper Rd</b> → <b>Pleasant Hills Rd</b> → <b>Harshaville Rd</b></li>
+    <li><b>Hanover Kendall Rd</b> → <b>SR 168</b> → <b>Tomlinson Run Church Rd</b></li>
+    <li><b>Gas Valley Rd</b> → <b>168</b> (cross Rt 30, Jacks Diner, Legion) → fairgrounds</li>
+  </ol>
+  <div class="note">⚠️ The blue line is a best-effort trace — tap ✎ to drag it onto the real roads, then Copy route and send it back to lock it in.<br><br>The train shows live once riders’ phones are sharing location through the backend. “Demo the ride” animates a sample run meanwhile.</div>
+  </div>
+</div>
+
+<div class="sheet" id="mediaSheet" onclick="if(event.target===this)closeMedia()">
+  <div class="sheet-inner"><div class="grab"></div>
+  <h3>📷 Ride photos &amp; clips</h3>
+  <div class="row"><button class="gold" onclick="document.getElementById('mediaFile').click()">➕ Add photo / video</button></div>
+  <input id="mediaFile" type="file" accept="image/*,video/*" capture="environment" style="display:none" onchange="onMediaPick(event)">
+  <div id="gallery" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:12px"></div>
+  </div>
+</div>
+<div class="sheet" id="routeSheet" onclick="if(event.target===this)closeRoute()">
+  <div class="sheet-inner"><div class="grab"></div>
+  <h3>🗺 Route order</h3>
+  <div id="routeList"></div>
+  <div class="note">Numbers match the dots on the map, colored start → finish — built from the full turn-by-turn route. One spot is still a best-estimate (its address wouldn't geocode): <b>Tomlinson Run Church Rd</b>. Tap ✎ to nudge that dot exactly onto the road.</div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const ROLE='watch';
+let WAYPOINTS=[[40.58706,-80.47572],[40.5862,-80.4628],[40.64246,-80.49804],[40.63903,-80.49855],[40.59222,-80.46917],[40.58209,-80.46744],[40.56207,-80.46250],[40.55867,-80.43749],[40.54626,-80.42874],[40.53078,-80.44632],[40.515,-80.540],[40.55313,-80.51564],[40.58706,-80.47572]];
+let ROUTE=WAYPOINTS.slice();
+async function buildRoute(){
+  try{const c=WAYPOINTS.map(p=>p[1]+','+p[0]).join(';');
+    const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+c+'?overview=full&geometries=geojson');
+    const j=await r.json();
+    ROUTE=(j.routes&&j.routes[0])?j.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]):WAYPOINTS.slice();
+  }catch(e){ROUTE=WAYPOINTS.slice();}
+  line.setLatLngs(ROUTE);line.setStyle({opacity:0});glow.setLatLngs(ROUTE);startM.setLatLng(ROUTE[0]);
+  computeWp();styleRoute();drawNums();
+  try{map.fitBounds(line.getBounds(),{padding:[40,40]});}catch(e){}
+  placeTrain(0);
+}
+const LEGS=['Start · Fairgrounds','SR 168 → Hookstown','Georgetown Rd → Georgetown','Hill Rd → back to Hookstown','Pittsburgh Grade Rd','SR 30','Silver Slipper Rd','Pleasant Hills Rd','Harshaville Rd','Hanover Kendall Rd','Tomlinson Run Church Rd','Gas Valley Rd → 168 → Fairgrounds'];
+let wpAlong=[],segLayers=[],wpMarkers=[];
+function computeWp(){wpAlong=WAYPOINTS.map(w=>projDist(ROUTE,w).along);}
+function rampColor(t){return 'hsl('+((1-t)*140)+',85%,55%)';}
+function styleRoute(){segLayers.forEach(l=>map.removeLayer(l));segLayers=[];const N=ROUTE.length;if(N<2)return;const CH=24;
+  for(let k=0;k<CH;k++){const a=Math.floor(k*(N-1)/CH),b=Math.floor((k+1)*(N-1)/CH);const seg=ROUTE.slice(a,b+1);if(seg.length<2)continue;
+    segLayers.push(L.polyline(seg,{color:rampColor(k/(CH-1)),weight:5,opacity:.95}).addTo(map));}}
+function numIcon(n){return L.divIcon({className:'',html:'<div style="width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #e0455b;color:#111;font-weight:800;font-size:12px;text-align:center;line-height:17px;box-shadow:0 0 6px rgba(0,0,0,.6)">'+n+'</div>',iconSize:[22,22],iconAnchor:[11,11]});}
+function drawNums(){if(editing)return;wpMarkers.forEach(m=>map.removeLayer(m));wpMarkers=[];
+  for(let i=0;i<WAYPOINTS.length-1;i++)wpMarkers.push(L.marker(WAYPOINTS[i],{icon:numIcon(i+1)}).addTo(map).bindTooltip((i+1)+'. '+(LEGS[i]||'Leg '+(i+1))));}
+function clearNums(){wpMarkers.forEach(m=>map.removeLayer(m));wpMarkers=[];}
+function nextRoad(along){for(let i=1;i<WAYPOINTS.length;i++){if((wpAlong[i]||0)>along+15)return (i<LEGS.length)?((i+1)+'. '+LEGS[i]):'Fairgrounds (finish)';}return 'Fairgrounds (finish)';}
+function buildLegList(){return LEGS.map((r,i)=>'<div style="display:flex;align-items:center;gap:9px;margin-bottom:7px"><span style="flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:'+rampColor(i/(LEGS.length-1))+';color:#111;font-weight:800;font-size:12px;text-align:center;line-height:24px">'+(i+1)+'</span><span style="font-size:14px">'+r+'</span></div>').join('');}
+function openRoute(){document.getElementById('routeList').innerHTML=buildLegList();document.getElementById('routeSheet').classList.add('open');}
+function closeRoute(){document.getElementById('routeSheet').classList.remove('open');}
+
+const map=L.map('map',{zoomControl:false}).setView([40.586,-80.49],12);
+L.control.zoom({position:'topright'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+
+let line=L.polyline(ROUTE,{color:'#4aa3ff',weight:5,opacity:.9}).addTo(map);
+let glow=L.polyline(ROUTE,{color:'#9cc9ff',weight:11,opacity:.18}).addTo(map);
+map.fitBounds(line.getBounds(),{padding:[40,40]});
+const startIco=L.divIcon({html:'<div style="width:16px;height:16px;border-radius:50%;background:#36c06a;border:2px solid #fff;box-shadow:0 0 8px #36c06a"></div>',iconSize:[16,16],iconAnchor:[8,8]});
+let startM=L.marker(ROUTE[0],{icon:startIco}).addTo(map).bindPopup('Start / Finish — Fairgrounds');
+
+/* ---- oversized decorated side-by-side icon ---- */
+/* top-down decorated side-by-side with big fat tires */
+function rigSVG(){return '<svg width="50" height="58" viewBox="0 0 50 58">'
+ +'<rect x="2" y="9" width="12" height="18" rx="5" fill="#141414"/><rect x="36" y="9" width="12" height="18" rx="5" fill="#141414"/>'
+ +'<rect x="2" y="33" width="12" height="18" rx="5" fill="#141414"/><rect x="36" y="33" width="12" height="18" rx="5" fill="#141414"/>'
+ +'<rect x="6" y="12" width="4" height="12" rx="2" fill="#2e2e2e"/><rect x="40" y="12" width="4" height="12" rx="2" fill="#2e2e2e"/>'
+ +'<rect x="6" y="36" width="4" height="12" rx="2" fill="#2e2e2e"/><rect x="40" y="36" width="4" height="12" rx="2" fill="#2e2e2e"/>'
+ +'<rect x="13" y="6" width="24" height="46" rx="7" fill="#c0303f" stroke="#fff" stroke-width="1.5"/>'
+ +'<path d="M15 13 Q25 7 35 13 L35 17 L15 17 Z" fill="#ffe08a"/>'
+ +'<rect x="17" y="23" width="7" height="9" rx="2" fill="#2a1016"/><rect x="26" y="23" width="7" height="9" rx="2" fill="#2a1016"/>'
+ +'<circle class="xl" cx="14" cy="8" r="2" fill="#ff5470"/><circle class="xl" cx="25" cy="6" r="2" fill="#ffcf5c"/><circle class="xl" cx="36" cy="8" r="2" fill="#36c06a"/>'
+ +'<circle class="xl" cx="13" cy="21" r="1.8" fill="#4aa3ff"/><circle class="xl" cx="37" cy="21" r="1.8" fill="#ff5470"/>'
+ +'<circle class="xl" cx="13" cy="40" r="1.8" fill="#36c06a"/><circle class="xl" cx="37" cy="40" r="1.8" fill="#ffcf5c"/>'
+ +'<circle class="xl" cx="25" cy="51" r="2" fill="#ff5470"/></svg>';}
+function rigIcon(b){return L.divIcon({className:'rigwrap',html:'<div class="rig" style="transform:rotate('+(b||0)+'deg)">'+rigSVG()+'</div>',iconSize:[50,58],iconAnchor:[25,29]});}
+function bearing(a,c){const R=x=>x*Math.PI/180,D=x=>x*180/Math.PI;const y=Math.sin(R(c[1]-a[1]))*Math.cos(R(c[0]));
+  const x=Math.cos(R(a[0]))*Math.sin(R(c[0]))-Math.sin(R(a[0]))*Math.cos(R(c[0]))*Math.cos(R(c[1]-a[1]));return (D(Math.atan2(y,x))+360)%360;}
+const TRAIN_N=6,GAP=55; // rigs in the demo train, ~metres apart
+let trains=[];for(let i=0;i<TRAIN_N;i++)trains.push(L.marker(ROUTE[0],{icon:rigIcon(0)}).addTo(map));
+function placeTrain(lead){for(let i=0;i<trains.length;i++){const d=Math.max(0,lead-i*GAP);
+  const pos=ptAtDist(ROUTE,d),ah=ptAtDist(ROUTE,d+8);trains[i].setLatLng(pos).setIcon(rigIcon(bearing(pos,ah)));}
+  const nr=document.getElementById('nextRoad');if(nr&&wpAlong.length)nr.textContent='Next: '+nextRoad(lead);}
+let liveRigs={}; // id -> marker, for live positions once backend is wired
+placeTrain(0);
+
+let youM=null;const youIco=L.divIcon({html:'<div class="pulse" style="width:16px;height:16px;border-radius:50%;background:#ff5470;border:2px solid #fff;box-shadow:0 0 10px #ff5470"></div>',iconSize:[16,16],iconAnchor:[8,8]});
+
+/* geometry */
+function hav(a,b){const R=6371000,t=x=>x*Math.PI/180;const dLat=t(b[0]-a[0]),dLng=t(b[1]-a[1]);
+  const s=Math.sin(dLat/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(s));}
+function routeLen(p){let d=0;for(let i=1;i<p.length;i++)d+=hav(p[i-1],p[i]);return d;}
+function cumDist(p){let c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+hav(p[i-1],p[i]));return c;}
+function ptAtDist(p,t){const c=cumDist(p);if(t<=0)return p[0];if(t>=c[c.length-1])return p[p.length-1];
+  for(let i=1;i<p.length;i++){if(c[i]>=t){const f=(t-c[i-1])/(c[i]-c[i-1]);return[p[i-1][0]+f*(p[i][0]-p[i-1][0]),p[i-1][1]+f*(p[i][1]-p[i-1][1])];}}return p[p.length-1];}
+function projDist(p,P){const c=cumDist(p);let best=1e18,bd=0;
+  for(let i=1;i<p.length;i++){const A=p[i-1],B=p[i];const seg=hav(A,B)||1;const st=Math.max(2,Math.round(seg/40));
+    for(let s=0;s<=st;s++){const f=s/st;const Q=[A[0]+f*(B[0]-A[0]),A[1]+f*(B[1]-A[1])];const d=hav(P,Q);if(d<best){best=d;bd=c[i-1]+f*seg;}}}return{along:bd,off:best};}
+
+let SPEED=8.9,trainAlong=0;
+function updateEta(){if(!youM)return;const P=[youM.getLatLng().lat,youM.getLatLng().lng];const yr=projDist(ROUTE,P);
+  let ahead=yr.along-trainAlong;const big=document.getElementById('etaBig'),sub=document.getElementById('etaSub');
+  if(yr.off>1600){big.textContent='—';sub.textContent='you look off the route';return;}
+  if(ahead<-120){big.textContent='Passed';sub.textContent='the train already went by your spot';return;}
+  if(ahead<0)ahead=0;const m=Math.round((ahead/SPEED)/60);
+  big.textContent=m<=0?'Now':('~'+m+' min');sub.textContent='until the train reaches you · '+(ahead/1609).toFixed(1)+' mi · '+(SPEED*2.237).toFixed(0)+' mph';}
+
+let demo=null;
+function toggleDemo(){const b=document.getElementById('demoBtn');
+  if(demo){clearInterval(demo);demo=null;b.textContent='▶ Demo the ride';return;}
+  b.textContent='■ Stop demo';trainAlong=0;const total=routeLen(ROUTE);
+  demo=setInterval(()=>{trainAlong+=SPEED*2;if(trainAlong>=total)trainAlong=0;placeTrain(trainAlong);updateEta();},2000);}
+
+function locateMe(){const sub=document.getElementById('etaSub');sub.textContent='locating…';
+  if(!navigator.geolocation){sub.textContent='location not available';return;}
+  navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];
+    if(youM)youM.setLatLng(ll);else youM=L.marker(ll,{icon:youIco}).addTo(map);map.setView(ll,14);updateEta();},
+    ()=>{sub.textContent='couldn’t get your location (permission?)';},{enableHighAccuracy:true,timeout:8000});}
+
+/* route editing */
+let editing=false,em=[];
+function toggleEdit(){editing=!editing;document.getElementById('editbar').classList.toggle('open',editing);
+  if(editing){clearNums();drawEm();}else{clearEm();drawNums();}}
+function drawEm(){clearEm();WAYPOINTS.forEach((pt,i)=>{const m=L.marker(pt,{draggable:true,icon:L.divIcon({html:'<div style="width:18px;height:18px;border-radius:50%;background:#ffcf5c;border:2px solid #201700;font-size:10px;font-weight:800;color:#201700;text-align:center;line-height:16px">'+(i+1)+'</div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);
+  m.on('dragend',e=>{WAYPOINTS[i]=[e.target.getLatLng().lat,e.target.getLatLng().lng];buildRoute();});
+  m.on('click',()=>{if(WAYPOINTS.length>2){WAYPOINTS.splice(i,1);drawEm();buildRoute();}});em.push(m);});}
+function clearEm(){em.forEach(m=>map.removeLayer(m));em=[];}
+map.on('click',e=>{if(!editing)return;WAYPOINTS.push([e.latlng.lat,e.latlng.lng]);drawEm();buildRoute();});
+function undoPt(){if(WAYPOINTS.length>2){WAYPOINTS.pop();drawEm();buildRoute();}}
+function copyRoute(){const txt=JSON.stringify(WAYPOINTS.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]));
+  navigator.clipboard?.writeText(txt).then(()=>alert('Route points copied — paste back to Claude to lock in.'),()=>prompt('Copy and send to Claude:',txt));}
+
+function openSheet(){document.getElementById('sheet').classList.add('open');}
+function closeSheet(){document.getElementById('sheet').classList.remove('open');}
+
+/* ===== LIVE BACKEND (Supabase) ===== */
+const SB_URL='https://hxurhirwlmampjvejymm.supabase.co';
+const SB_KEY='sb_publishable__5tPg_oo50btSC6jfnNC_A_cOfafi9C';
+const sb=window.supabase.createClient(SB_URL,SB_KEY);
+let liveMarkers={};
+function renderLive(rows){
+  const now=Date.now();
+  const fresh=(rows||[]).filter(r=>now-new Date(r.updated_at).getTime()<300000);
+  const haveLive=fresh.length>0;
+  trains.forEach(m=>m.setOpacity(haveLive?0:1)); // hide demo rigs when real riders are live
+  const seen={};
+  fresh.forEach(r=>{seen[r.device_id]=true;const pos=[r.lat,r.lng];
+    if(liveMarkers[r.device_id])liveMarkers[r.device_id].setLatLng(pos).setIcon(rigIcon(r.heading||0));
+    else liveMarkers[r.device_id]=L.marker(pos,{icon:rigIcon(r.heading||0)}).addTo(map).bindTooltip(r.name||'Rider');});
+  Object.keys(liveMarkers).forEach(id=>{if(!seen[id]){map.removeLayer(liveMarkers[id]);delete liveMarkers[id];}});
+  if(haveLive){let lead=-1;fresh.forEach(r=>{const a=projDist(ROUTE,[r.lat,r.lng]).along;if(a>lead)lead=a;});trainAlong=lead;updateEta();
+    const nr=document.getElementById('nextRoad');if(nr&&wpAlong.length)nr.textContent='Next: '+nextRoad(lead);}
+}
+async function loadLive(){try{const{data}=await sb.from('rider_positions').select('*');renderLive(data);}catch(e){}}
+try{sb.channel('pos').on('postgres_changes',{event:'*',schema:'public',table:'rider_positions'},loadLive).subscribe();}catch(e){}
+loadLive();setInterval(loadLive,5000);
+
+/* ===== PHOTO / VIDEO WALL ===== */
+function openMedia(){document.getElementById('mediaSheet').classList.add('open');loadGallery();}
+function closeMedia(){document.getElementById('mediaSheet').classList.remove('open');}
+async function onMediaPick(ev){const f=ev.target.files[0];if(!f)return;
+  const btn=document.querySelector('#mediaSheet .gold'),old=btn.textContent;btn.textContent='Uploading…';
+  try{const ext=(f.name.split('.').pop()||'jpg').toLowerCase();
+    const path=Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
+    const up=await sb.storage.from('ride-media').upload(path,f,{contentType:f.type});
+    if(up.error)throw up.error;
+    const pub=sb.storage.from('ride-media').getPublicUrl(path);
+    let lat=null,lng=null;if(youM){lat=youM.getLatLng().lat;lng=youM.getLatLng().lng;}
+    await sb.from('ride_media').insert({kind:f.type.startsWith('video')?'video':'photo',url:pub.data.publicUrl,lat,lng});
+    loadGallery();
+  }catch(e){alert('Upload failed: '+(e.message||e));}
+  btn.textContent=old;ev.target.value='';
+}
+async function loadGallery(){const g=document.getElementById('gallery');
+  try{const{data}=await sb.from('ride_media').select('*').order('created_at',{ascending:false}).limit(60);
+    g.innerHTML=(data||[]).map(m=>m.kind==='video'
+      ?'<video src="'+m.url+'" style="width:100%;height:90px;object-fit:cover;border-radius:8px" muted playsinline onclick="window.open(this.src)"></video>'
+      :'<img src="'+m.url+'" style="width:100%;height:90px;object-fit:cover;border-radius:8px" onclick="window.open(this.src)">').join('')
+      ||'<div style="grid-column:1/4;color:var(--dim);font-size:13px">No photos yet — be the first as the train rolls by.</div>';
+  }catch(e){g.innerHTML='<div style="grid-column:1/4;color:var(--dim);font-size:13px">Couldn’t load photos yet.</div>';}
+}
+try{sb.channel('media').on('postgres_changes',{event:'INSERT',schema:'public',table:'ride_media'},loadGallery).subscribe();}catch(e){}
+buildRoute();
+</script>
+</body>
+</html>

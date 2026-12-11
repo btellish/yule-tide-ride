@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Yule Tide Ride — Rider</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root{--bg:#0a0e1a;--panel:#111728;--line:#1d2740;--ink:#e8eefc;--dim:#8a97b8;
+    --red:#e0455b;--grn:#36c06a;--gold:#ffcf5c;--accent:#ff5470;--blue:#4aa3ff;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+  #map{position:absolute;inset:0;background:#0a0e1a}
+  .lights{position:absolute;top:0;left:0;right:0;height:5px;z-index:601;
+    background:repeating-linear-gradient(90deg,#e0455b 0 10px,#36c06a 10px 20px,#ffcf5c 20px 30px,#4aa3ff 30px 40px);opacity:.9}
+  .topbar{position:absolute;top:5px;left:0;right:0;z-index:600;display:flex;align-items:center;gap:8px;
+    padding:9px 12px;background:linear-gradient(180deg,rgba(10,14,26,.92),rgba(10,14,26,0));pointer-events:none}
+  .title{font-weight:800;font-size:16px;text-shadow:0 1px 6px #000;display:flex;align-items:center;gap:7px}
+  .title .dot{width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+  .tag{margin-left:auto;font-size:12px;font-weight:700;color:#2a0010;background:var(--accent);border-radius:999px;padding:4px 10px}
+  .card{position:absolute;left:10px;right:10px;bottom:10px;z-index:600;background:rgba(17,23,40,.94);
+    border:1px solid var(--line);border-radius:16px;padding:12px 14px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .music{margin-bottom:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#0d1322}
+  .music .big{font-size:22px;font-weight:800;color:var(--gold);text-align:center;margin:2px 0 8px;font-variant-numeric:tabular-nums}
+  .songsel{display:flex;gap:6px;overflow:auto;margin-bottom:8px;padding-bottom:2px}
+  .chip{flex:0 0 auto;font-size:12px;font-weight:700;border:1px solid var(--line);background:#182138;border-radius:999px;padding:7px 12px;color:var(--dim);cursor:pointer;white-space:nowrap}
+  .chip.sel{background:var(--accent);border-color:var(--accent);color:#2a0010}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  button{flex:1;min-width:0;border:1px solid var(--line);background:#182138;color:var(--ink);font-size:14px;font-weight:600;padding:11px 10px;border-radius:12px;cursor:pointer}
+  button:active{transform:scale(.98)}
+  button.gold{background:var(--gold);border-color:var(--gold);color:#201700}
+  button.on{background:var(--grn);border-color:var(--grn);color:#042410}
+  .hint{font-size:11px;color:var(--dim);text-align:center;margin-top:7px;line-height:1.4}
+  .fab{position:absolute;right:12px;bottom:206px;z-index:600;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:rgba(17,23,40,.94);color:var(--ink);font-size:20px;display:flex;align-items:center;justify-content:center}
+  .rig{filter:drop-shadow(0 0 7px var(--gold)) drop-shadow(0 0 14px var(--accent))}
+  .xl{animation:tw 1s infinite alternate}.xl:nth-of-type(even){animation-delay:.5s}
+  @keyframes tw{0%{opacity:.35}100%{opacity:1}}
+  .sheet{position:absolute;inset:0;z-index:800;background:rgba(6,9,16,.6);display:none}.sheet.open{display:block}
+  .sheet-inner{position:absolute;left:0;right:0;bottom:0;max-height:82%;overflow:auto;background:var(--panel);border-top-left-radius:18px;border-top-right-radius:18px;border-top:1px solid var(--line);padding:16px 16px 28px}
+  .grab{width:40px;height:4px;border-radius:2px;background:#33405f;margin:0 auto 12px}
+  h3{margin:4px 0 10px;font-size:16px}.note{font-size:12px;color:var(--dim);line-height:1.5;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="lights"></div>
+<div id="map"></div>
+<div class="topbar"><div class="title"><span class="dot"></span>Yule Tide Ride</div><div class="tag">🛷 Rider</div></div>
+<button class="fab" onclick="openSheet()" title="Info">ℹ︎</button>
+
+<div class="card">
+  <div class="music">
+    <div class="big" id="musicBig">Music ready</div>
+    <div class="songsel" id="songSel"></div>
+    <div class="row"><button class="gold" id="syncBtn" onclick="syncPlay()">🔔 Sync &amp; Play</button><button id="stopBtn" onclick="stopMusic()">■ Stop</button></div>
+    <div class="hint" id="musicHint">Everyone taps Sync &amp; Play together — playback locks to the clock so all rigs match. Works offline.</div>
+  </div>
+  <div class="row"><button id="shareBtn" onclick="toggleShare()">📡 Share my location: OFF</button></div>
+  <div class="hint">When location is on, your rig shows up in the train for everyone watching.</div>
+</div>
+
+<div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet-inner"><div class="grab"></div>
+  <h3>🛷 Rider app</h3>
+  <div class="note"><b>This is the RIDER app</b> — only open it if you’re driving in the parade. It shares your location so watchers can see the train. Watchers use the separate Watch link.<br><br>
+  <b>Music:</b> built-in public-domain carols for now (Jingle Bells, Deck the Halls, Silent Night), clock-locked so every rig stays together with no internet. Country/rock/crooner versions get swapped in once chosen.<br><br>
+  <b>Live train:</b> turns on once the backend is wired — then every rider sharing location shows as a decorated side-by-side in the train.</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const ROLE='rider';
+let WAYPOINTS=[[40.58706,-80.47572],[40.5862,-80.4628],[40.64246,-80.49804],[40.63903,-80.49855],[40.59222,-80.46917],[40.58209,-80.46744],[40.56207,-80.46250],[40.55867,-80.43749],[40.54626,-80.42874],[40.53078,-80.44632],[40.515,-80.540],[40.55313,-80.51564],[40.58706,-80.47572]];
+let ROUTE=WAYPOINTS.slice();
+
+const map=L.map('map',{zoomControl:false}).setView([40.586,-80.49],12);
+L.control.zoom({position:'topright'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+let line=L.polyline(ROUTE,{color:'#4aa3ff',weight:5,opacity:.9}).addTo(map);
+let glow=L.polyline(ROUTE,{color:'#9cc9ff',weight:11,opacity:.18}).addTo(map);
+let startM=L.marker(ROUTE[0],{icon:L.divIcon({html:'<div style="width:16px;height:16px;border-radius:50%;background:#36c06a;border:2px solid #fff;box-shadow:0 0 8px #36c06a"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map).bindPopup('Start / Finish');
+map.fitBounds(line.getBounds(),{padding:[40,40]});
+async function buildRoute(){
+  try{const c=WAYPOINTS.map(p=>p[1]+','+p[0]).join(';');
+    const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+c+'?overview=full&geometries=geojson');
+    const j=await r.json();
+    ROUTE=(j.routes&&j.routes[0])?j.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]):WAYPOINTS.slice();
+  }catch(e){ROUTE=WAYPOINTS.slice();}
+  line.setLatLngs(ROUTE);glow.setLatLngs(ROUTE);startM.setLatLng(ROUTE[0]);
+  try{map.fitBounds(line.getBounds(),{padding:[40,40]});}catch(e){}
+}
+buildRoute();
+
+/* top-down decorated side-by-side with big fat tires */
+function rigSVG(){return '<svg width="50" height="58" viewBox="0 0 50 58">'
+ +'<rect x="2" y="9" width="12" height="18" rx="5" fill="#141414"/><rect x="36" y="9" width="12" height="18" rx="5" fill="#141414"/>'
+ +'<rect x="2" y="33" width="12" height="18" rx="5" fill="#141414"/><rect x="36" y="33" width="12" height="18" rx="5" fill="#141414"/>'
+ +'<rect x="6" y="12" width="4" height="12" rx="2" fill="#2e2e2e"/><rect x="40" y="12" width="4" height="12" rx="2" fill="#2e2e2e"/>'
+ +'<rect x="6" y="36" width="4" height="12" rx="2" fill="#2e2e2e"/><rect x="40" y="36" width="4" height="12" rx="2" fill="#2e2e2e"/>'
+ +'<rect x="13" y="6" width="24" height="46" rx="7" fill="#c0303f" stroke="#fff" stroke-width="1.5"/>'
+ +'<path d="M15 13 Q25 7 35 13 L35 17 L15 17 Z" fill="#ffe08a"/>'
+ +'<rect x="17" y="23" width="7" height="9" rx="2" fill="#2a1016"/><rect x="26" y="23" width="7" height="9" rx="2" fill="#2a1016"/>'
+ +'<circle class="xl" cx="14" cy="8" r="2" fill="#ff5470"/><circle class="xl" cx="25" cy="6" r="2" fill="#ffcf5c"/><circle class="xl" cx="36" cy="8" r="2" fill="#36c06a"/>'
+ +'<circle class="xl" cx="13" cy="21" r="1.8" fill="#4aa3ff"/><circle class="xl" cx="37" cy="21" r="1.8" fill="#ff5470"/>'
+ +'<circle class="xl" cx="13" cy="40" r="1.8" fill="#36c06a"/><circle class="xl" cx="37" cy="40" r="1.8" fill="#ffcf5c"/>'
+ +'<circle class="xl" cx="25" cy="51" r="2" fill="#ff5470"/></svg>';}
+function rigIcon(b){return L.divIcon({className:'rigwrap',html:'<div class="rig" style="transform:rotate('+(b||0)+'deg)">'+rigSVG()+'</div>',iconSize:[50,58],iconAnchor:[25,29]});}
+let youM=null;
+
+/* ===== Supabase + location sharing ===== */
+const SB_URL='https://hxurhirwlmampjvejymm.supabase.co';
+const SB_KEY='sb_publishable__5tPg_oo50btSC6jfnNC_A_cOfafi9C';
+const sb=window.supabase.createClient(SB_URL,SB_KEY);
+let DEVICE=localStorage.getItem('ytr_device');if(!DEVICE){DEVICE='r_'+Math.random().toString(36).slice(2,10);localStorage.setItem('ytr_device',DEVICE);}
+let RNAME=localStorage.getItem('ytr_name')||'';
+let sharing=false,sw=null;
+async function toggleShare(){const b=document.getElementById('shareBtn');
+  if(sharing){sharing=false;if(sw!==null)navigator.geolocation.clearWatch(sw);b.classList.remove('on');b.textContent='📡 Share my location: OFF';
+    try{await sb.from('rider_positions').delete().eq('device_id',DEVICE);}catch(e){}
+    if(youM){map.removeLayer(youM);youM=null;}return;}
+  if(!navigator.geolocation){alert('Location not available on this device.');return;}
+  if(!RNAME){RNAME=((prompt('Name for your rig (shows on the map):','')||'').trim()).slice(0,24);localStorage.setItem('ytr_name',RNAME);}
+  sharing=true;b.classList.add('on');b.textContent='📡 Share my location: ON';
+  sw=navigator.geolocation.watchPosition(async p=>{const ll=[p.coords.latitude,p.coords.longitude],hd=p.coords.heading||0;
+    if(youM)youM.setLatLng(ll).setIcon(rigIcon(hd));else youM=L.marker(ll,{icon:rigIcon(hd)}).addTo(map);map.setView(ll,15);
+    try{await sb.from('rider_positions').upsert({device_id:DEVICE,name:RNAME||'Rider',lat:ll[0],lng:ll[1],heading:hd,updated_at:new Date().toISOString()});}catch(e){}},
+    ()=>{},{enableHighAccuracy:true,maximumAge:2000,timeout:10000});}
+
+/* ===== synced carol player (public domain) ===== */
+const N={C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880,B4:493.88,G4:392,A4:440};
+const SONGS={
+ "Jingle Bells":{beat:360,notes:[[N.E5,1],[N.E5,1],[N.E5,2],[N.E5,1],[N.E5,1],[N.E5,2],[N.E5,1],[N.G5,1],[N.C5,1.5],[N.D5,.5],[N.E5,3],[0,1],[N.F5,1],[N.F5,1],[N.F5,1.5],[N.F5,.5],[N.F5,1],[N.E5,1],[N.E5,1],[N.E5,.5],[N.E5,.5],[N.E5,1],[N.D5,1],[N.D5,1],[N.E5,1],[N.D5,2],[N.G5,2],[0,2]]},
+ "Deck the Halls":{beat:340,notes:[[N.G5,1],[N.F5,.5],[N.E5,.5],[N.D5,1],[N.C5,1],[N.D5,1],[N.E5,1],[N.C5,1],[N.D5,.5],[N.E5,.5],[N.F5,.5],[N.D5,.5],[N.E5,1],[N.D5,.5],[N.C5,.5],[N.B4,1],[N.C5,2],[0,1]]},
+ "Silent Night":{beat:520,notes:[[N.G4,1.5],[N.A4,.5],[N.G4,1],[N.E5,3],[N.G4,1.5],[N.A4,.5],[N.G4,1],[N.E5,3],[N.D5,2],[N.D5,1],[N.B4,3],[N.C5,2],[N.C5,1],[N.G4,3],[0,1]]}
+};
+let curSong="Jingle Bells";
+function songLenMs(s){return SONGS[s].notes.reduce((a,n)=>a+n[1]*SONGS[s].beat,0);}
+let actx=null,mt=null,anchorT=null,lastIdx=-1;
+function ensureCtx(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}
+function playNote(f,d){if(!f)return;ensureCtx();const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
+  o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.28,t+.02);
+  g.gain.exponentialRampToValueAtTime(.0001,t+Math.min(d/1000,1.1));o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d/1000+.05);}
+function idxAt(pos,s){let acc=0;const n=SONGS[s].notes;for(let i=0;i<n.length;i++){const d=n[i][1]*SONGS[s].beat;if(pos<acc+d)return i;acc+=d;}return n.length-1;}
+function syncPlay(){ensureCtx();const now=Date.now(),G=8000;anchorT=Math.ceil(now/G)*G;lastIdx=-1;
+  if(mt)clearInterval(mt);document.getElementById('syncBtn').classList.add('on');tick();mt=setInterval(tick,25);}
+function tick(){const now=Date.now(),big=document.getElementById('musicBig');
+  if(now<anchorT){big.textContent='▶ in '+Math.ceil((anchorT-now)/1000)+'…';return;}
+  const len=songLenMs(curSong),pos=(now-anchorT)%len,i=idxAt(pos,curSong);
+  if(i!==lastIdx){lastIdx=i;const nn=SONGS[curSong].notes[i];playNote(nn[0],nn[1]*SONGS[curSong].beat);}
+  big.textContent='🔊 '+curSong+' · synced';}
+function stopMusic(){if(mt){clearInterval(mt);mt=null;}anchorT=null;lastIdx=-1;document.getElementById('syncBtn').classList.remove('on');document.getElementById('musicBig').textContent='Music ready';}
+function buildSel(){const el=document.getElementById('songSel');el.innerHTML='';Object.keys(SONGS).forEach(name=>{const c=document.createElement('div');c.className='chip'+(name===curSong?' sel':'');c.textContent=name;c.onclick=()=>{curSong=name;buildSel();if(mt)lastIdx=-1;document.getElementById('musicHint').textContent='Switched to '+name+' — tap Sync & Play together.';};el.appendChild(c);});}
+buildSel();
+
+function openSheet(){document.getElementById('sheet').classList.add('open');}
+function closeSheet(){document.getElementById('sheet').classList.remove('open');}
+</script>
+</body>
+</html>
