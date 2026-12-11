@@ -85,6 +85,11 @@
   .leaflet-bottom.leaflet-right{bottom:108px}
   .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.55);color:#333;padding:1px 6px;border-radius:6px 0 0 0;line-height:1.5}
   .leaflet-control-attribution a{color:#333}
+  #installBar{display:none;position:absolute;top:100px;left:10px;right:64px;z-index:596;align-items:center;gap:8px;background:rgba(17,23,40,.97);border:1px solid var(--gold);border-radius:12px;padding:8px 10px;font-size:12.5px;color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  #installBar.show{display:flex}
+  #installBar b{color:var(--gold)}
+  #installBar .ib{flex:0 0 auto;font-size:12px;font-weight:800;padding:7px 12px;border-radius:9px;background:var(--gold);color:#201700;border:none}
+  #installBar .ix{flex:0 0 auto;background:transparent;border:none;color:var(--dim);font-size:19px;line-height:1;padding:0 2px;width:auto}
 </style>
 </head>
 <body>
@@ -95,6 +100,7 @@
   <div class="ticker on static" id="ticker"><div id="tickerInner">📢 Message board &amp; rider photos</div></div>
   <div class="taplabel">👆 Tap to open the board</div>
 </div>
+<div id="installBar"><span id="ibTxt" style="flex:1;min-width:0">📲 Add <b>Yule Tide Ride</b> to your phone</span><button class="ib" id="ibBtn">Install</button><button class="ix" id="ibX" title="Dismiss">×</button></div>
 
 <button class="fab" id="fabEdit" onclick="toggleEdit()" title="Edit route">✎</button>
 <button class="fab" id="fabInfo" onclick="openSheet()" title="Route">ℹ︎</button>
@@ -359,6 +365,17 @@ function closeBoard(){document.getElementById('boardSheet').classList.remove('op
 if(!/[?&]edit=1/.test(location.search)){['fabEdit','editbar'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});}
 
 (function(){var NS='http://www.w3.org/2000/svg',C=['#ff4d5e','#36c06a','#ffcf5c','#4aa3ff','#ff8ad1','#fff2b0'];function buildH(el,mirror,W){if(!el)return;var T=18,near=2,far=10,step=30;el.setAttribute('width',W);el.setAttribute('height',T);function cc(v){return mirror?(T-v):v;}var pts=[],k=0;for(var x=8;x<=W-8;x+=step){pts.push([x,(k%2===0)?near:far]);k++;}var wire=document.createElementNS(NS,'polyline');wire.setAttribute('class','wire');wire.setAttribute('points',pts.map(function(p){return p[0]+','+cc(p[1]);}).join(' '));el.appendChild(wire);var bi=0;pts.forEach(function(p){if(p[1]!==far)return;var c=C[bi%C.length];bi++;var cap=document.createElementNS(NS,'rect');cap.setAttribute('class','scap');cap.setAttribute('width',2);cap.setAttribute('height',2);cap.setAttribute('x',p[0]-1);cap.setAttribute('y',cc(far)-1);var b=document.createElementNS(NS,'ellipse');b.setAttribute('class','sbulb');b.setAttribute('rx',3);b.setAttribute('ry',3.5);b.setAttribute('fill',c);b.style.setProperty('--c',c);b.style.animationDelay=((bi%5)*0.24)+'s';b.setAttribute('cx',p[0]);b.setAttribute('cy',cc(far+4));el.appendChild(cap);el.appendChild(b);});}var W=window.innerWidth||360;buildH(document.getElementById('edgeTop'),false,W);buildH(document.getElementById('edgeBottom'),true,W);})();
+(function(){var bar=document.getElementById('installBar'),txt=document.getElementById('ibTxt'),btn=document.getElementById('ibBtn'),x=document.getElementById('ibX');if(!bar)return;
+  var standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  var iOS=/iphone|ipad|ipod/i.test(navigator.userAgent);var dp=null;
+  function dismissed(){try{return localStorage.getItem('ytr_install_x')==='1';}catch(e){return false;}}
+  function show(){if(standalone||dismissed())return;bar.classList.add('show');}
+  x.onclick=function(){bar.classList.remove('show');try{localStorage.setItem('ytr_install_x','1');}catch(e){}};
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;txt.innerHTML='📲 Add <b>Yule Tide Ride</b> to your phone';btn.style.display='';show();});
+  btn.onclick=function(){if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;bar.classList.remove('show');});}};
+  if(iOS&&!standalone){txt.innerHTML='📲 Add to your phone: tap <b>Share</b> then <b>Add to Home Screen</b>';btn.style.display='none';show();}
+  window.addEventListener('appinstalled',function(){bar.classList.remove('show');});
+})();
 buildRoute();
 </script>
 </body>
