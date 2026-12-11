@@ -34,7 +34,7 @@
   .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
   .fab{position:absolute;right:12px;z-index:600;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);
     background:rgba(17,23,40,.94);color:var(--ink);font-size:20px;display:flex;align-items:center;justify-content:center}
-  #fabInfo{bottom:196px}#fabEdit{bottom:252px}#fabCam{bottom:308px}#fabRoute{bottom:364px}
+  #fabInfo{bottom:196px}#fabEdit{bottom:252px}#fabRoute{bottom:308px}
   .editbar{position:absolute;top:52px;left:10px;right:10px;z-index:600;display:none;background:rgba(224,69,91,.14);
     border:1px solid var(--red);border-radius:12px;padding:9px 12px;font-size:13px}
   .editbar.open{display:block}.editbar .row{margin-top:8px}
@@ -60,7 +60,6 @@
 
 <button class="fab" id="fabEdit" onclick="toggleEdit()" title="Edit route">✎</button>
 <button class="fab" id="fabInfo" onclick="openSheet()" title="Route">ℹ︎</button>
-<button class="fab" id="fabCam" onclick="openMedia()" title="Photos">📷</button>
 <button class="fab" id="fabRoute" onclick="openRoute()" title="Route order">🗺</button>
 <div class="editbar" id="editbar">
   <b style="color:var(--gold)">Edit route &amp; sections</b> — drag a numbered dot onto the real road · click the map <i>between</i> two dots to add a section (it slots in and renumbers) · click a dot to delete it.
@@ -91,15 +90,6 @@
   </div>
 </div>
 
-<div class="sheet" id="mediaSheet" onclick="if(event.target===this)closeMedia()">
-  <div class="sheet-inner"><div class="grab"></div>
-  <h3>📷 Ride photos &amp; clips</h3>
-  <div class="row"><button class="gold" onclick="addPhoto()">➕ Add photo / video</button></div>
-  <div style="font-size:12px;color:var(--dim);margin-top:6px">Posting is for parade riders (needs the rider code). Everyone can view.</div>
-  <input id="mediaFile" type="file" accept="image/*,video/*" capture="environment" style="display:none" onchange="onMediaPick(event)">
-  <div id="gallery" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:12px"></div>
-  </div>
-</div>
 <div class="sheet" id="routeSheet" onclick="if(event.target===this)closeRoute()">
   <div class="sheet-inner"><div class="grab"></div>
   <h3>🗺 Route order</h3>
@@ -275,33 +265,6 @@ loadLive();setInterval(loadLive,5000);
 /* Route editing is private to the organizer: only ?edit=1 shows the tools. Everyone else gets a view-only map. */
 if(!/[?&]edit=1/.test(location.search)){['fabEdit','editbar'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});}
 
-/* ===== PHOTO / VIDEO WALL (posting gated to riders by code) ===== */
-const PHOTO_CODE='YULE2026';
-function addPhoto(){if(localStorage.getItem('ytr_code_ok')!=='1'){const c=((prompt('Only Yule Tide Ride drivers can post. Enter the rider code:','')||'').trim().toUpperCase());if(c!==PHOTO_CODE){alert('That code isn\'t right — posting is for riders only.');return;}localStorage.setItem('ytr_code_ok','1');}document.getElementById('mediaFile').click();}
-function openMedia(){document.getElementById('mediaSheet').classList.add('open');loadGallery();}
-function closeMedia(){document.getElementById('mediaSheet').classList.remove('open');}
-async function onMediaPick(ev){const f=ev.target.files[0];if(!f)return;
-  const btn=document.querySelector('#mediaSheet .gold'),old=btn.textContent;btn.textContent='Uploading…';
-  try{const ext=(f.name.split('.').pop()||'jpg').toLowerCase();
-    const path=Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext;
-    const up=await sb.storage.from('ride-media').upload(path,f,{contentType:f.type});
-    if(up.error)throw up.error;
-    const pub=sb.storage.from('ride-media').getPublicUrl(path);
-    let lat=null,lng=null;if(youM){lat=youM.getLatLng().lat;lng=youM.getLatLng().lng;}
-    await sb.from('ride_media').insert({kind:f.type.startsWith('video')?'video':'photo',url:pub.data.publicUrl,lat,lng});
-    loadGallery();
-  }catch(e){alert('Upload failed: '+(e.message||e));}
-  btn.textContent=old;ev.target.value='';
-}
-async function loadGallery(){const g=document.getElementById('gallery');
-  try{const{data}=await sb.from('ride_media').select('*').order('created_at',{ascending:false}).limit(60);
-    g.innerHTML=(data||[]).map(m=>m.kind==='video'
-      ?'<video src="'+m.url+'" style="width:100%;height:90px;object-fit:cover;border-radius:8px" muted playsinline onclick="window.open(this.src)"></video>'
-      :'<img src="'+m.url+'" style="width:100%;height:90px;object-fit:cover;border-radius:8px" onclick="window.open(this.src)">').join('')
-      ||'<div style="grid-column:1/4;color:var(--dim);font-size:13px">No photos yet — be the first as the train rolls by.</div>';
-  }catch(e){g.innerHTML='<div style="grid-column:1/4;color:var(--dim);font-size:13px">Couldn’t load photos yet.</div>';}
-}
-/* photo wall refreshes when opened and after an upload — no live subscription (keeps it crowd-safe) */
 buildRoute();
 </script>
 </body>
