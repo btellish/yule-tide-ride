@@ -105,6 +105,10 @@
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()">
   <div class="sheet-inner"><div class="grab"></div>
   <h3>🛷 Rider app</h3>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#0d1322">
+    <div style="flex:1">Your rig name: <b id="nameShow" style="color:var(--gold)">Rider</b></div>
+    <button onclick="editName()" style="flex:0 0 auto;padding:9px 13px">✏️ Edit</button>
+  </div>
   <div class="note"><b>This is the RIDER app</b> — only open it if you’re driving in the parade. It shares your location so watchers can see the train. Watchers use the separate Watch link.<br><br>
   <b>Music:</b> play your own Christmas music through your phone — tap Spotify, Apple Music, or YouTube in the controls to open your app.<br><br>
   <b>Live train:</b> turns on once the backend is wired — then every rider sharing location shows as a decorated side-by-side in the train.</div>
@@ -214,7 +218,8 @@ function tick(){const now=Date.now(),big=document.getElementById('musicBig');
   big.textContent='🔊 '+curSong+' · synced';}
 function stopMusic(){if(mt){clearInterval(mt);mt=null;}anchorT=null;lastIdx=-1;document.getElementById('syncBtn').classList.remove('on');document.getElementById('musicBig').textContent='Music ready';}
 function buildSel(){const el=document.getElementById('songSel');el.innerHTML='';Object.keys(SONGS).forEach(name=>{const c=document.createElement('div');c.className='chip'+(name===curSong?' sel':'');c.textContent=name;c.onclick=()=>{curSong=name;buildSel();if(mt)lastIdx=-1;document.getElementById('musicHint').textContent='Switched to '+name+' — tap Sync & Play together.';};el.appendChild(c);});}
-function openSheet(){document.getElementById('sheet').classList.add('open');}
+function editName(){const n=((prompt('Name for your rig (shows on the map):',RNAME||'')||'').trim()).slice(0,24);if(!n)return;RNAME=n;localStorage.setItem('ytr_name',RNAME);const el=document.getElementById('nameShow');if(el)el.textContent=RNAME;const rs=document.getElementById('rstat');if(rs)rs.textContent='✅ name set to '+RNAME;}
+function openSheet(){const el=document.getElementById('nameShow');if(el)el.textContent=RNAME||'Rider';document.getElementById('sheet').classList.add('open');}
 function closeSheet(){document.getElementById('sheet').classList.remove('open');}
 function toggleCard(){document.getElementById('card').classList.toggle('min');}
 function esc(s){return (s||'').replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c];});}
