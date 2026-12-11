@@ -50,20 +50,25 @@
   @keyframes needpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,207,92,.5)}50%{box-shadow:0 0 16px 3px rgba(255,207,92,.9)}}
   .needon{animation:needpulse 1s infinite;border:2px solid var(--gold)!important;color:#fff;font-weight:700}
   h3{margin:4px 0 10px;font-size:16px}.note{font-size:12px;color:var(--dim);line-height:1.5;margin-top:10px}
+  #boardBar{position:absolute;top:50px;left:10px;right:10px;z-index:600;display:flex;align-items:center;gap:8px;
+    background:rgba(17,23,40,.94);border:1px solid var(--line);border-radius:999px;padding:9px 14px;
+    backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:pointer;font-size:13px}
+  #boardBar .bl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  #boardBar .bc{color:var(--gold);flex:0 0 auto;font-weight:700}
+  #composeOpener{background:#fff;border:1px solid var(--line);color:#7a7a7a;border-radius:10px;padding:12px;font-size:15px;cursor:text}
 </style>
 </head>
 <body>
 <div class="lights"></div>
 <div id="map"></div>
 <div class="topbar"><div class="title"><span class="dot"></span>Yule Tide Ride</div><div class="tag">🛷 Rider</div></div>
+<div id="boardBar" onclick="openMsgSheet()"><span class="bc">📢</span><span class="bl" id="boardLatest">Message board — tap to open</span><span style="color:var(--dim);flex:0 0 auto">▸</span></div>
 <button class="fab" onclick="openSheet()" title="Info">ℹ︎</button>
 
 <div class="card" id="card">
   <div class="cardhdr" onclick="toggleCard()"><span>🛷 Rider controls</span><span id="cardChev">▾</span></div>
   <div class="cardbody" id="cardBody">
-    <div class="hint" style="margin:0 0 4px">📢 Board — tap to open full · scrolls on watchers' screens</div>
-    <div id="msgFeed" onclick="openMsgSheet()" style="height:82px;overflow:auto;background:#0a0e1a;border:1px solid var(--line);border-radius:12px;padding:4px 8px;cursor:pointer"></div>
-    <div class="row" style="margin-top:6px"><input id="msgIn" maxlength="120" placeholder="Type a message…" style="flex:1;min-width:0;background:#fff;border:1px solid var(--line);color:#111;border-radius:10px;padding:10px;font-size:15px"><button onclick="pickPhoto()" title="Add photo" style="padding:10px 12px">📷</button><button class="gold" onclick="postMsg('msgIn')">Send</button></div>
+    <div id="composeOpener" onclick="openCompose()">Type a message…</div>
     <div class="row" style="margin-top:8px"><button onclick="openMusicSheet()">🎶 Music</button><button id="shareBtn" class="needon" style="flex:2" onclick="toggleShare()">📡 Share my location</button></div>
     <div id="rstat" style="font-size:12px;color:var(--gold);margin-top:5px;min-height:15px">First tap asks the rider code, then keeps your screen awake too.</div>
   </div>
@@ -82,7 +87,16 @@
   <div class="sheet-inner"><div class="grab"></div>
   <h3>📢 Message board</h3>
   <div id="msgFeedBig" style="max-height:58vh;overflow:auto"></div>
-  <div class="row" style="margin-top:10px"><input id="msgInBig" maxlength="120" placeholder="Type a message…" style="flex:1;min-width:0;background:#fff;border:1px solid var(--line);color:#111;border-radius:10px;padding:11px;font-size:15px"><button onclick="pickPhoto()" title="Add photo" style="padding:11px 13px">📷</button><button class="gold" onclick="postMsg('msgInBig')">Send</button></div>
+  <div class="row" style="margin-top:12px"><button class="gold" onclick="closeMsgSheet();openCompose()">✏️ Post a message</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="composeSheet" onclick="if(event.target===this)closeCompose()">
+  <div class="sheet-inner"><div class="grab"></div>
+  <h3>📢 Post to the board</h3>
+  <input id="msgIn" maxlength="120" placeholder="Type a message…" style="width:100%;background:#fff;border:1px solid var(--line);color:#111;border-radius:10px;padding:12px;font-size:16px">
+  <div class="row" style="margin-top:10px"><button onclick="pickPhoto()" style="flex:0 0 auto;padding:12px 16px">📷 Photo</button><button class="gold" style="flex:1" onclick="postMsg('msgIn')">Send</button></div>
+  <div class="note">Messages and photos scroll across the watchers' screens.</div>
   </div>
 </div>
 
@@ -213,7 +227,8 @@ async function loadMsgs(){try{const since=new Date(Date.now()-6*3600*1000).toISO
     let body=m.media_url?('<img src="'+m.media_url+'" style="max-width:100%;border-radius:8px;display:block;margin-top:2px">'+(m.body?'<div style="margin-top:4px">'+esc(m.body)+'</div>':'')):('🎄 '+esc(m.body));
     return '<div class="bub">'+del+body+'<div style="clear:both"></div></div>';
   }).join(''):'<div style="color:var(--dim);padding:6px">No messages yet — post the first one!</div>';
-  ['msgFeed','msgFeedBig'].forEach(function(id){const f=document.getElementById(id);if(!f)return;const atBottom=f.scrollHeight-f.scrollTop-f.clientHeight<50;f.innerHTML=html;if(atBottom)f.scrollTop=f.scrollHeight;});
+  const big=document.getElementById('msgFeedBig');if(big){const atBottom=big.scrollHeight-big.scrollTop-big.clientHeight<50;big.innerHTML=html;if(atBottom)big.scrollTop=big.scrollHeight;}
+  const bl=document.getElementById('boardLatest');if(bl){if(rows.length){const last=rows[rows.length-1];bl.textContent=last.media_url?(last.body?('📷 '+last.body):'📷 photo'):last.body;}else{bl.textContent='Message board — tap to open';}}
 }catch(e){}}
 function ensureCode(){
   if(localStorage.getItem('ytr_code_ok')==='1')return true;
@@ -236,7 +251,7 @@ async function onPhoto(ev){const file=ev.target.files&&ev.target.files[0];ev.tar
     const{error:ue}=await sb.storage.from('ride-media').upload(path,blob,{contentType:'image/jpeg',upsert:false});if(ue)throw ue;
     const url=sb.storage.from('ride-media').getPublicUrl(path).data.publicUrl;
     const{error:ie}=await sb.from('ride_messages').insert({body:'',media_url:url,device_id:DEVICE});if(ie)throw ie;
-    if(rs)rs.textContent='📷 photo posted';loadMsgs();
+    closeCompose();if(rs)rs.textContent='📷 photo posted';loadMsgs();
   }catch(e){if(rs)rs.textContent='⚠️ photo failed: '+(e.message||e);}}
 async function delMsg(ev,id,encUrl){ev.stopPropagation();if(!confirm('Delete this?'))return;
   const rs=document.getElementById('rstat');
@@ -247,12 +262,14 @@ async function delMsg(ev,id,encUrl){ev.stopPropagation();if(!confirm('Delete thi
 loadMsgs();setInterval(loadMsgs,8000);
 function openMsgSheet(){document.getElementById('msgSheet').classList.add('open');loadMsgs();}
 function closeMsgSheet(){document.getElementById('msgSheet').classList.remove('open');}
+function openCompose(){document.getElementById('composeSheet').classList.add('open');setTimeout(function(){const i=document.getElementById('msgIn');if(i)i.focus();},60);}
+function closeCompose(){document.getElementById('composeSheet').classList.remove('open');}
 function openMusicSheet(){document.getElementById('musicSheet').classList.add('open');}
 function closeMusicSheet(){document.getElementById('musicSheet').classList.remove('open');}
 async function postMsg(inputId){const i=document.getElementById(inputId||'msgIn');if(!i)return;const body=(i.value||'').trim();if(!body)return;
   if(!ensureCode())return;
   const rs=document.getElementById('rstat');
-  try{const{error}=await sb.from('ride_messages').insert({body:body.slice(0,120),device_id:DEVICE});if(error)throw error;i.value='';if(rs)rs.textContent='📢 posted';loadMsgs();}catch(e){if(rs)rs.textContent='⚠️ post failed: '+(e.message||e);}}
+  try{const{error}=await sb.from('ride_messages').insert({body:body.slice(0,120),device_id:DEVICE});if(error)throw error;i.value='';closeCompose();if(rs)rs.textContent='📢 posted';loadMsgs();}catch(e){if(rs)rs.textContent='⚠️ post failed: '+(e.message||e);}}
 // Safety: if the app is left open, auto-stop sharing when the ride window closes.
 setInterval(()=>{if(sharing&&!rideOpen()&&!TEST)toggleShare();},30000);
 </script>
