@@ -129,7 +129,7 @@ function computeWp(){wpAlong=WAYPOINTS.map(w=>projDist(ROUTE,w).along);}
 function rampColor(t){return 'hsl('+((1-t)*140)+',85%,55%)';}
 function styleRoute(){segLayers.forEach(l=>map.removeLayer(l));segLayers=[];const N=ROUTE.length;if(N<2)return;const CH=24;
   for(let k=0;k<CH;k++){const a=Math.floor(k*(N-1)/CH),b=Math.floor((k+1)*(N-1)/CH);const seg=ROUTE.slice(a,b+1);if(seg.length<2)continue;
-    segLayers.push(L.polyline(seg,{color:rampColor(k/(CH-1)),weight:5,opacity:.95}).addTo(map));}}
+    segLayers.push(L.polyline(seg,{color:rampColor(k/(CH-1)),weight:12,opacity:.5,lineCap:'round',lineJoin:'round'}).addTo(map));}}
 function numIcon(n){return L.divIcon({className:'',html:'<div style="width:22px;height:22px;border-radius:50%;background:#ffcf5c;border:2px solid #201700;color:#201700;font-weight:800;font-size:12px;text-align:center;line-height:18px;box-shadow:0 0 6px rgba(0,0,0,.6)">'+n+'</div>',iconSize:[22,22],iconAnchor:[11,11]});}
 function drawNums(){if(editing)return;wpMarkers.forEach(m=>map.removeLayer(m));wpMarkers=[];
   WAYPOINTS.forEach((pt,i)=>{const lab=(i>=LEGS.length)?'Finish · Fairgrounds':(LEGS[i]||'Leg '+(i+1));
@@ -145,7 +145,7 @@ L.control.zoom({position:'topright'}).addTo(map);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 
 let line=L.polyline(ROUTE,{color:'#4aa3ff',weight:5,opacity:.9}).addTo(map);
-let glow=L.polyline(ROUTE,{color:'#9cc9ff',weight:11,opacity:.18}).addTo(map);
+let glow=L.polyline(ROUTE,{color:'#9cc9ff',weight:24,opacity:.12}).addTo(map);
 map.fitBounds(line.getBounds(),{padding:[40,40]});
 const startIco=L.divIcon({html:'<div style="width:16px;height:16px;border-radius:50%;background:#36c06a;border:2px solid #fff;box-shadow:0 0 8px #36c06a"></div>',iconSize:[16,16],iconAnchor:[8,8]});
 let startM=L.marker(ROUTE[0],{icon:startIco}).addTo(map).bindPopup('Start / Finish — Fairgrounds').bindTooltip('START',{permanent:true,direction:'left',offset:[-8,0],className:'startlbl'});
