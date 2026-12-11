@@ -128,10 +128,10 @@ function rampColor(t){return 'hsl('+((1-t)*140)+',85%,55%)';}
 function styleRoute(){segLayers.forEach(l=>map.removeLayer(l));segLayers=[];const N=ROUTE.length;if(N<2)return;const CH=24;
   for(let k=0;k<CH;k++){const a=Math.floor(k*(N-1)/CH),b=Math.floor((k+1)*(N-1)/CH);const seg=ROUTE.slice(a,b+1);if(seg.length<2)continue;
     segLayers.push(L.polyline(seg,{color:rampColor(k/(CH-1)),weight:5,opacity:.95}).addTo(map));}}
-function numIcon(n){return L.divIcon({className:'',html:'<div style="width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #e0455b;color:#111;font-weight:800;font-size:12px;text-align:center;line-height:17px;box-shadow:0 0 6px rgba(0,0,0,.6)">'+n+'</div>',iconSize:[22,22],iconAnchor:[11,11]});}
+function numIcon(n){return L.divIcon({className:'',html:'<div style="width:22px;height:22px;border-radius:50%;background:#ffcf5c;border:2px solid #201700;color:#201700;font-weight:800;font-size:12px;text-align:center;line-height:18px;box-shadow:0 0 6px rgba(0,0,0,.6)">'+n+'</div>',iconSize:[22,22],iconAnchor:[11,11]});}
 function drawNums(){if(editing)return;wpMarkers.forEach(m=>map.removeLayer(m));wpMarkers=[];
-  for(let i=0;i<WAYPOINTS.length-1;i++){const dm=((wpAlong[i]||0)+(wpAlong[i+1]||0))/2;const mid=ptAtDist(ROUTE,dm);
-    wpMarkers.push(L.marker(mid,{icon:numIcon(i+1)}).addTo(map).bindTooltip((i+1)+'. '+(LEGS[i]||'Leg '+(i+1))));}}
+  WAYPOINTS.forEach((pt,i)=>{const lab=(i>=LEGS.length)?'Finish · Fairgrounds':(LEGS[i]||'Leg '+(i+1));
+    wpMarkers.push(L.marker(pt,{icon:numIcon(i+1)}).addTo(map).bindTooltip((i+1)+'. '+lab));});}
 function clearNums(){wpMarkers.forEach(m=>map.removeLayer(m));wpMarkers=[];}
 function nextRoad(along){for(let i=1;i<WAYPOINTS.length;i++){if((wpAlong[i]||0)>along+15)return (i<LEGS.length)?((i+1)+'. '+LEGS[i]):'Fairgrounds (finish)';}return 'Fairgrounds (finish)';}
 function buildLegList(){return LEGS.map((r,i)=>'<div style="display:flex;align-items:center;gap:9px;margin-bottom:7px"><span style="flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:'+rampColor(i/(LEGS.length-1))+';color:#111;font-weight:800;font-size:12px;text-align:center;line-height:24px">'+(i+1)+'</span><span style="font-size:14px">'+r+'</span></div>').join('');}
