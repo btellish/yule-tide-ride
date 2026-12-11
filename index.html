@@ -88,7 +88,7 @@
     <li><b>Hanover Kendall Rd</b> → <b>SR 168</b> → <b>Tomlinson Run Church Rd</b></li>
     <li><b>Gas Valley Rd</b> → <b>168</b> (cross Rt 30, Jacks Diner, Legion) → fairgrounds</li>
   </ol>
-  <div class="note">⚠️ The blue line is a best-effort trace — tap ✎ to drag it onto the real roads, then Copy route and send it back to lock it in.<br><br>The train shows live once riders’ phones are sharing location through the backend. “Demo the ride” animates a sample run meanwhile.</div>
+  <div class="note">The train shows live once riders’ phones are sharing their location. Tap <b>“Where am I?”</b> to drop your spot and get a live countdown until the front of the train reaches you. “Demo the ride” animates a sample run meanwhile.</div>
   </div>
 </div>
 
@@ -256,6 +256,8 @@ function renderLive(rows){
 async function loadLive(){try{const{data}=await sb.from('rider_positions').select('*');renderLive(data);}catch(e){}}
 try{sb.channel('pos').on('postgres_changes',{event:'*',schema:'public',table:'rider_positions'},loadLive).subscribe();}catch(e){}
 loadLive();setInterval(loadLive,5000);
+/* Route editing is private to the organizer: only ?edit=1 shows the tools. Everyone else gets a view-only map. */
+if(!/[?&]edit=1/.test(location.search)){['fabEdit','editbar'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});}
 
 /* ===== PHOTO / VIDEO WALL ===== */
 function openMedia(){document.getElementById('mediaSheet').classList.add('open');loadGallery();}

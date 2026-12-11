@@ -56,7 +56,7 @@
     <div class="hint" id="musicHint">Everyone taps Sync &amp; Play together — playback locks to the clock so all rigs match. Works offline.</div>
   </div>
   <div class="row"><button id="shareBtn" onclick="toggleShare()">📡 Share my location: OFF</button></div>
-  <div class="hint">When location is on, your rig shows up in the train for everyone watching.</div>
+  <div class="hint">First time, you'll enter the rider code. Once on, your rig shows up in the train for everyone watching.</div>
 </div>
 
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()">
@@ -72,6 +72,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const ROLE='rider';
+const RIDE_CODE='YULE2026'; // riders enter this once to unlock location sharing
 let WAYPOINTS=[[40.58706,-80.47572],[40.59445,-80.47434],[40.64246,-80.49804],[40.62548,-80.48116],[40.59222,-80.46917],[40.58209,-80.46744],[40.56207,-80.4625],[40.55867,-80.43749],[40.54626,-80.42874],[40.53078,-80.44632],[40.56212,-80.50102],[40.56756,-80.50313],[40.58706,-80.47572]];
 let ROUTE=WAYPOINTS.slice();
 
@@ -121,6 +122,9 @@ async function toggleShare(){const b=document.getElementById('shareBtn');
     try{await sb.from('rider_positions').delete().eq('device_id',DEVICE);}catch(e){}
     if(youM){map.removeLayer(youM);youM=null;}return;}
   if(!navigator.geolocation){alert('Location not available on this device.');return;}
+  if(localStorage.getItem('ytr_code_ok')!=='1'){const c=((prompt('Enter the rider code to turn on location sharing:','')||'').trim().toUpperCase());
+    if(c!==RIDE_CODE){alert('That code isn\'t right. Ask the ride organizer for the rider code.');return;}
+    localStorage.setItem('ytr_code_ok','1');}
   if(!RNAME){RNAME=((prompt('Name for your rig (shows on the map):','')||'').trim()).slice(0,24);localStorage.setItem('ytr_name',RNAME);}
   sharing=true;b.classList.add('on');b.textContent='📡 Share my location: ON';
   sw=navigator.geolocation.watchPosition(async p=>{const ll=[p.coords.latitude,p.coords.longitude],hd=p.coords.heading||0;
