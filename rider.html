@@ -58,18 +58,19 @@
 <div class="card" id="card">
   <div class="cardhdr" onclick="toggleCard()"><span>🛷 Rider controls</span><span id="cardChev">▾</span></div>
   <div class="cardbody" id="cardBody">
-    <div class="hint" style="margin:0 0 6px">🎶 Play your own Christmas music through your phone:</div>
+    <div class="hint" style="margin:0 0 6px">📢 Message board — posts scroll across watchers' screens:</div>
+    <div class="row"><input id="msgIn" maxlength="90" placeholder="Type a message…" style="flex:1;min-width:0;background:#fff;border:1px solid var(--line);color:#111;border-radius:10px;padding:10px;font-size:14px"><button class="gold" onclick="postMsg()">📢 Post</button></div>
+    <div id="msgFeed" style="margin-top:8px;max-height:100px;overflow:auto;font-size:13px;color:var(--ink)"></div>
+    <div class="hint" style="margin-top:12px">🎶 Play your own Christmas music through your phone:</div>
     <div class="row">
       <button onclick="window.open('https://open.spotify.com/search/christmas','_blank')">Spotify</button>
       <button onclick="window.open('https://www.pandora.com/search/christmas/all','_blank')">Pandora</button>
       <button onclick="window.open('https://music.apple.com/us/search?term=christmas','_blank')">Apple Music</button>
       <button onclick="window.open('https://music.youtube.com/search?q=christmas','_blank')">YouTube</button>
     </div>
-    <div class="row" style="margin-top:9px"><button id="shareBtn" class="needon" onclick="toggleShare()">📡 Start — share my location</button></div>
-    <div class="hint">One tap shares your location <b>and</b> keeps your screen awake — both at once. Sharing only works on ride day (Sat Dec 12, 1 PM–midnight). First time you'll enter the rider code; then your rig joins the train. Keep the app open and on top.</div>
+    <div class="row" style="margin-top:12px"><button id="shareBtn" class="needon" onclick="toggleShare()">📡 Start — share my location</button></div>
+    <div class="hint">One tap shares your location <b>and</b> keeps your screen awake — both at once. First time you'll enter the rider code; then your rig joins the train. Keep the app open and on top.</div>
     <div id="rstat" style="font-size:12px;color:var(--gold);margin-top:6px;min-height:15px"></div>
-    <div class="row" style="margin-top:9px"><input id="msgIn" maxlength="90" placeholder="Message to watchers…" style="flex:1;min-width:0;background:#0c1322;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px;font-size:14px"><button onclick="postMsg()">📢 Post</button></div>
-    <div class="hint">Post a short note that scrolls across watchers' screens — keep it friendly.</div>
   </div>
 </div>
 
@@ -188,10 +189,17 @@ function buildSel(){const el=document.getElementById('songSel');el.innerHTML='';
 function openSheet(){document.getElementById('sheet').classList.add('open');}
 function closeSheet(){document.getElementById('sheet').classList.remove('open');}
 function toggleCard(){document.getElementById('card').classList.toggle('min');}
+function esc(s){return (s||'').replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c];});}
+async function loadMsgs(){try{const since=new Date(Date.now()-3*3600*1000).toISOString();
+  const{data,error}=await sb.from('ride_messages').select('body,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(12);
+  if(error)return;const f=document.getElementById('msgFeed');if(!f)return;const rows=data||[];
+  f.innerHTML=rows.length?rows.map(function(m){return '<div style="padding:4px 0;border-bottom:1px solid var(--line)">🎄 '+esc(m.body)+'</div>';}).join(''):'<div style="color:var(--dim)">No messages yet.</div>';
+}catch(e){}}
+loadMsgs();setInterval(loadMsgs,8000);
 async function postMsg(){const i=document.getElementById('msgIn');const body=(i.value||'').trim();if(!body)return;
   if(localStorage.getItem('ytr_code_ok')!=='1'){const c=((prompt('Enter the rider code to post:','')||'').trim().toUpperCase());if(c!==RIDE_CODE){alert('That code isn\'t right — posting is for riders.');return;}localStorage.setItem('ytr_code_ok','1');}
   const rs=document.getElementById('rstat');
-  try{const{error}=await sb.from('ride_messages').insert({body:body.slice(0,90)});if(error)throw error;i.value='';if(rs)rs.textContent='📢 message posted to watchers';}catch(e){if(rs)rs.textContent='⚠️ message failed: '+(e.message||e);}}
+  try{const{error}=await sb.from('ride_messages').insert({body:body.slice(0,90)});if(error)throw error;i.value='';if(rs)rs.textContent='📢 message posted';loadMsgs();}catch(e){if(rs)rs.textContent='⚠️ message failed: '+(e.message||e);}}
 // Safety: if the app is left open, auto-stop sharing when the ride window closes.
 setInterval(()=>{if(sharing&&!rideOpen()&&!TEST)toggleShare();},30000);
 </script>
