@@ -57,6 +57,8 @@
   </div>
   <div class="row"><button id="shareBtn" onclick="toggleShare()">📡 Share my location: OFF</button></div>
   <div class="hint">First time, you'll enter the rider code. Once on, your rig shows up in the train for everyone watching.</div>
+  <div class="row"><button id="wakeBtn" onclick="toggleWake()">🔆 Keep screen awake: OFF</button></div>
+  <div class="hint">Flips on by itself when you share. Keep the app open and on top so your spot keeps updating.</div>
 </div>
 
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()">
@@ -73,6 +75,12 @@
 <script>
 const ROLE='rider';
 const RIDE_CODE='YULE2026'; // riders enter this once to unlock location sharing
+let wakeLock=null;
+async function requestWake(){try{if('wakeLock'in navigator){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null;setWakeBtn(false);});setWakeBtn(true);}else setWakeBtn(false,true);}catch(e){setWakeBtn(false);}}
+async function releaseWake(){try{if(wakeLock)await wakeLock.release();}catch(e){}wakeLock=null;setWakeBtn(false);}
+function setWakeBtn(on,unsupported){const b=document.getElementById('wakeBtn');if(!b)return;if(unsupported){b.textContent='🔆 Screen-awake not supported on this phone';b.disabled=true;return;}b.classList.toggle('on',on);b.textContent='🔆 Keep screen awake: '+(on?'ON':'OFF');}
+function toggleWake(){wakeLock?releaseWake():requestWake();}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&typeof sharing!=='undefined'&&sharing&&!wakeLock)requestWake();});
 let WAYPOINTS=[[40.58706,-80.47572],[40.59445,-80.47434],[40.64246,-80.49804],[40.62548,-80.48116],[40.59222,-80.46917],[40.58209,-80.46744],[40.56207,-80.4625],[40.55867,-80.43749],[40.54626,-80.42874],[40.53078,-80.44632],[40.56212,-80.50102],[40.56756,-80.50313],[40.58706,-80.47572]];
 let ROUTE=WAYPOINTS.slice();
 
@@ -118,7 +126,7 @@ let DEVICE=localStorage.getItem('ytr_device');if(!DEVICE){DEVICE='r_'+Math.rando
 let RNAME=localStorage.getItem('ytr_name')||'';
 let sharing=false,sw=null;
 async function toggleShare(){const b=document.getElementById('shareBtn');
-  if(sharing){sharing=false;if(sw!==null)navigator.geolocation.clearWatch(sw);b.classList.remove('on');b.textContent='📡 Share my location: OFF';
+  if(sharing){sharing=false;if(sw!==null)navigator.geolocation.clearWatch(sw);b.classList.remove('on');b.textContent='📡 Share my location: OFF';releaseWake();
     try{await sb.from('rider_positions').delete().eq('device_id',DEVICE);}catch(e){}
     if(youM){map.removeLayer(youM);youM=null;}return;}
   if(!navigator.geolocation){alert('Location not available on this device.');return;}
@@ -126,7 +134,7 @@ async function toggleShare(){const b=document.getElementById('shareBtn');
     if(c!==RIDE_CODE){alert('That code isn\'t right. Ask the ride organizer for the rider code.');return;}
     localStorage.setItem('ytr_code_ok','1');}
   if(!RNAME){RNAME=((prompt('Name for your rig (shows on the map):','')||'').trim()).slice(0,24);localStorage.setItem('ytr_name',RNAME);}
-  sharing=true;b.classList.add('on');b.textContent='📡 Share my location: ON';
+  sharing=true;b.classList.add('on');b.textContent='📡 Share my location: ON';requestWake();
   sw=navigator.geolocation.watchPosition(async p=>{const ll=[p.coords.latitude,p.coords.longitude],hd=p.coords.heading||0;
     if(youM)youM.setLatLng(ll).setIcon(rigIcon(hd));else youM=L.marker(ll,{icon:rigIcon(hd)}).addTo(map);map.setView(ll,15);
     try{await sb.from('rider_positions').upsert({device_id:DEVICE,name:RNAME||'Rider',lat:ll[0],lng:ll[1],heading:hd,updated_at:new Date().toISOString()});}catch(e){}},
