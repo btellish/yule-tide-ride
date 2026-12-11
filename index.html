@@ -234,7 +234,7 @@ function closeSheet(){document.getElementById('sheet').classList.remove('open');
 const SB_URL='https://hirwylesybspugmskvsr.supabase.co';
 const SB_KEY='sb_publishable_00zX5cmRjcNn_79moGWxXQ_ShfLWEx6';
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
-let liveMarkers={};
+let liveMarkers={},liveView=false;
 function renderLive(rows){
   const now=Date.now();
   const fresh=(rows||[]).filter(r=>now-new Date(r.updated_at).getTime()<300000);
@@ -245,14 +245,18 @@ function renderLive(rows){
     else liveMarkers[r.device_id]=L.marker(pos,{icon:rigIcon(r.heading||0)}).addTo(map).bindTooltip(r.name||'Rider');});
   Object.keys(liveMarkers).forEach(id=>{if(!seen[id]){map.removeLayer(liveMarkers[id]);delete liveMarkers[id];}});
   if(haveLive){
-    const alongs=fresh.map(r=>projDist(ROUTE,[r.lat,r.lng]).along).sort((a,b)=>a-b);
+    const pr=fresh.map(r=>projDist(ROUTE,[r.lat,r.lng]));
+    const alongs=pr.map(p=>p.along).slice().sort((a,b)=>a-b);
+    const maxOff=Math.max.apply(null,pr.map(p=>p.off));
     const back=alongs[0],lead=alongs[alongs.length-1];trainAlong=lead;
     leadHist.push({t:now,a:lead});leadHist=leadHist.filter(h=>now-h.t<=90000);
     if(leadHist.length>=2){const o=leadHist[0],n2=leadHist[leadHist.length-1],dt=(n2.t-o.t)/1000,da=n2.a-o.a;if(dt>8&&da>0)trainSpeed=0.6*(da/dt)+0.4*(trainSpeed||da/dt);}
-    fillTrain(fresh.length,back,lead);
+    trains.forEach(m=>m.setOpacity(0)); /* no filler rigs — show only riders who are actually sharing */
     updateEta();
+    /* keep the live rig(s) on screen so movement is visible; only re-frame when one drifts out of view */
+    try{const rb=L.latLngBounds(fresh.map(r=>[r.lat,r.lng]));if(!liveView||!map.getBounds().contains(rb)){map.fitBounds(rb.pad(0.6),{maxZoom:15});liveView=true;}}catch(e){}
     const nr=document.getElementById('nextRoad');if(nr&&wpAlong.length)nr.textContent='Next: '+nextRoad(lead);
-  } else { if(!demo)trains.forEach(m=>m.setOpacity(0));trainSpeed=null;leadHist=[]; }
+  } else { if(!demo)trains.forEach(m=>m.setOpacity(0));trainSpeed=null;leadHist=[];liveView=false; }
   const dd=document.getElementById('dbg');if(dd)dd.textContent=haveLive?('🚂 '+fresh.length+' rider'+(fresh.length>1?'s':'')+' sharing now'):'waiting for riders to share…';
 }
 function fillTrain(realN,back,front){const need=Math.max(0,5-realN);
@@ -263,7 +267,7 @@ function fillTrain(realN,back,front){const need=Math.max(0,5-realN);
   }}
 async function loadLive(){try{const{data,error}=await sb.from('rider_positions').select('*');if(error)throw error;renderLive(data);}catch(e){const dd=document.getElementById('dbg');if(dd)dd.textContent='⚠️ can\'t reach live data: '+(e.message||e);}}
 /* Polling, not a live WebSocket: every viewer just re-queries every 5s, so a big public (Facebook) crowd won't hit Supabase's realtime connection cap. */
-loadLive();setInterval(loadLive,5000);
+loadLive();setInterval(loadLive,3000);
 /* Route editing is private to the organizer: only ?edit=1 shows the tools. Everyone else gets a view-only map. */
 if(!/[?&]edit=1/.test(location.search)){['fabEdit','editbar'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});}
 
