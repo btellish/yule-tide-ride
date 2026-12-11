@@ -42,6 +42,8 @@
   .startlbl{background:#1aa35a;color:#fff;border:0;font-weight:800;font-size:12px;letter-spacing:.5px;padding:2px 8px;border-radius:6px;box-shadow:0 0 6px rgba(0,0,0,.55)}
   .startlbl:before{display:none}
   .routeband{mix-blend-mode:multiply}
+  .leaflet-tooltip.roadlbl{background:transparent;border:0;box-shadow:none;padding:0;color:#0b0b0b;font-weight:800;font-size:15px;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 1px 2px #fff,0 0 6px #fff,0 0 6px #fff}
+  .leaflet-tooltip.roadlbl:before{display:none}
   .xl{animation:tw 1s infinite alternate}.xl:nth-of-type(even){animation-delay:.5s}
   @keyframes tw{0%{opacity:.35}100%{opacity:1}}
   .pulse{animation:pulse 1.4s infinite}@keyframes pulse{0%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:.6}100%{transform:scale(1);opacity:1}}
@@ -120,7 +122,7 @@ async function buildRoute(){
     ROUTE=(j.routes&&j.routes[0])?j.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]):WAYPOINTS.slice();
   }catch(e){ROUTE=WAYPOINTS.slice();}
   line.setLatLngs(ROUTE);line.setStyle({opacity:0});glow.setLatLngs(ROUTE);startM.setLatLng(ROUTE[0]);
-  computeWp();styleRoute();drawNums();
+  computeWp();styleRoute();drawNums();drawRoadLabels();
   try{map.fitBounds(line.getBounds(),{padding:[40,40]});}catch(e){}
   placeTrain(0);
 }
@@ -136,6 +138,12 @@ function drawNums(){if(editing)return;wpMarkers.forEach(m=>map.removeLayer(m));w
   WAYPOINTS.forEach((pt,i)=>{const lab=(i>=LEGS.length)?'Finish · Fairgrounds':(LEGS[i]||'Leg '+(i+1));
     wpMarkers.push(L.marker(pt,{icon:numIcon(i+1)}).addTo(map).bindTooltip((i+1)+'. '+lab));});}
 function clearNums(){wpMarkers.forEach(m=>map.removeLayer(m));wpMarkers=[];}
+const ROADS=['SR 168','Georgetown Rd','Hill Rd','Hill Rd','Pittsburgh Grade Rd','Rt 30','Silver Slipper Rd','Pleasant Hills Rd','Harshaville Rd','Hanover Kendall Rd','Tomlinson Run Church Rd','Gas Valley Rd'];
+let roadMarkers=[];
+function clearRoadLabels(){roadMarkers.forEach(m=>map.removeLayer(m));roadMarkers=[];}
+function drawRoadLabels(){clearRoadLabels();if(editing)return;
+  for(let i=0;i<ROADS.length&&i<WAYPOINTS.length-1;i++){const dm=((wpAlong[i]||0)+(wpAlong[i+1]||0))/2;const p=ptAtDist(ROUTE,dm);
+    roadMarkers.push(L.marker(p,{icon:L.divIcon({className:'',html:'',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(map).bindTooltip(ROADS[i],{permanent:true,direction:'center',className:'roadlbl'}));}}
 function nextRoad(along){for(let i=1;i<WAYPOINTS.length;i++){if((wpAlong[i]||0)>along+15)return (i<LEGS.length)?((i+1)+'. '+LEGS[i]):'Fairgrounds (finish)';}return 'Fairgrounds (finish)';}
 function buildLegList(){return LEGS.map((r,i)=>'<div style="display:flex;align-items:center;gap:9px;margin-bottom:7px"><span style="flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:'+rampColor(i/(LEGS.length-1))+';color:#111;font-weight:800;font-size:12px;text-align:center;line-height:24px">'+(i+1)+'</span><span style="font-size:14px">'+r+'</span></div>').join('');}
 function openRoute(){document.getElementById('routeList').innerHTML=buildLegList();document.getElementById('routeSheet').classList.add('open');}
@@ -212,7 +220,7 @@ function locateMe(){const sub=document.getElementById('etaSub');sub.textContent=
 /* route editing */
 let editing=false,em=[];
 function toggleEdit(){editing=!editing;document.getElementById('editbar').classList.toggle('open',editing);
-  if(editing){clearNums();drawEm();}else{clearEm();drawNums();}}
+  if(editing){clearNums();clearRoadLabels();drawEm();}else{clearEm();drawNums();drawRoadLabels();}}
 function drawEm(){clearEm();WAYPOINTS.forEach((pt,i)=>{const m=L.marker(pt,{draggable:true,icon:L.divIcon({html:'<div style="width:18px;height:18px;border-radius:50%;background:#ffcf5c;border:2px solid #201700;font-size:10px;font-weight:800;color:#201700;text-align:center;line-height:16px">'+(i+1)+'</div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);
   m.on('dragend',e=>{WAYPOINTS[i]=[e.target.getLatLng().lat,e.target.getLatLng().lng];buildRoute();});
   m.on('click',()=>{if(WAYPOINTS.length>2){WAYPOINTS.splice(i,1);drawEm();buildRoute();}});em.push(m);});}
