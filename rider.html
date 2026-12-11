@@ -63,7 +63,7 @@
       <button onclick="window.open('https://music.youtube.com/search?q=christmas','_blank')">YouTube</button>
     </div>
     <div class="row" style="margin-top:9px"><button id="shareBtn" onclick="toggleShare()">📡 Share my location: OFF</button></div>
-    <div class="hint">First time, you'll enter the rider code. Once on, your rig shows up in the train for everyone watching.</div>
+    <div class="hint">Sharing only works on ride day — Sat Dec 12, 1:00 PM to midnight. First time, you'll enter the rider code; then your rig shows up in the train for everyone watching.</div>
     <div class="row"><button id="wakeBtn" onclick="toggleWake()">🔆 Keep screen awake: OFF</button></div>
     <div class="hint">Flips on by itself when you share. Keep the app open and on top so your spot keeps updating.</div>
   </div>
@@ -83,6 +83,10 @@
 <script>
 const ROLE='rider';
 const RIDE_CODE='YULE2026'; // riders enter this once to unlock location sharing
+// Location sharing only works during the ride-day window (America/New_York). Change these two lines if the date/time moves.
+const RIDE_START=new Date('2026-12-12T13:00:00-05:00').getTime();
+const RIDE_END=new Date('2026-12-13T00:00:00-05:00').getTime();
+function rideOpen(){const n=Date.now();return n>=RIDE_START&&n<=RIDE_END;}
 let wakeLock=null;
 async function requestWake(){try{if('wakeLock'in navigator){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null;setWakeBtn(false);});setWakeBtn(true);}else setWakeBtn(false,true);}catch(e){setWakeBtn(false);}}
 async function releaseWake(){try{if(wakeLock)await wakeLock.release();}catch(e){}wakeLock=null;setWakeBtn(false);}
@@ -138,6 +142,7 @@ async function toggleShare(){const b=document.getElementById('shareBtn');
   if(sharing){sharing=false;if(sw!==null)navigator.geolocation.clearWatch(sw);b.classList.remove('on');b.textContent='📡 Share my location: OFF';releaseWake();
     try{await sb.from('rider_positions').delete().eq('device_id',DEVICE);}catch(e){}
     if(youM){map.removeLayer(youM);youM=null;}return;}
+  if(!rideOpen()){alert('Location sharing is only open on ride day — Saturday, Dec 12, 1:00 PM to midnight. See you then!');return;}
   if(!navigator.geolocation){alert('Location not available on this device.');return;}
   if(localStorage.getItem('ytr_code_ok')!=='1'){const c=((prompt('Enter the rider code to turn on location sharing:','')||'').trim().toUpperCase());
     if(c!==RIDE_CODE){alert('That code isn\'t right. Ask the ride organizer for the rider code.');return;}
@@ -178,6 +183,8 @@ function buildSel(){const el=document.getElementById('songSel');el.innerHTML='';
 function openSheet(){document.getElementById('sheet').classList.add('open');}
 function closeSheet(){document.getElementById('sheet').classList.remove('open');}
 function toggleCard(){document.getElementById('card').classList.toggle('min');}
+// Safety: if the app is left open, auto-stop sharing when the ride window closes.
+setInterval(()=>{if(sharing&&!rideOpen())toggleShare();},30000);
 </script>
 </body>
 </html>
