@@ -42,6 +42,10 @@
   .startlbl{background:#1aa35a;color:#fff;border:0;font-weight:800;font-size:12px;letter-spacing:.5px;padding:2px 8px;border-radius:6px;box-shadow:0 0 6px rgba(0,0,0,.55)}
   .startlbl:before{display:none}
   .routeband{mix-blend-mode:multiply}
+  .ticker{position:absolute;top:32px;left:0;right:0;z-index:595;background:rgba(10,14,26,.9);border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap;display:none}
+  .ticker.on{display:block}
+  #tickerInner{display:inline-block;padding:5px 0;color:var(--gold);font-weight:700;font-size:13px;animation:tscroll 18s linear infinite;will-change:transform}
+  @keyframes tscroll{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
   .xl{animation:tw 1s infinite alternate}.xl:nth-of-type(even){animation-delay:.5s}
   @keyframes tw{0%{opacity:.35}100%{opacity:1}}
   .pulse{animation:pulse 1.4s infinite}@keyframes pulse{0%{transform:scale(1);opacity:1}50%{transform:scale(1.3);opacity:.6}100%{transform:scale(1);opacity:1}}
@@ -57,6 +61,7 @@
 <div class="lights"></div>
 <div id="map"></div>
 <div class="topbar"><div class="title"><span class="dot"></span>Yule Tide Ride</div><div class="tag">👀 Watch</div></div>
+<div class="ticker" id="ticker"><div id="tickerInner"></div></div>
 
 <button class="fab" id="fabEdit" onclick="toggleEdit()" title="Edit route">✎</button>
 <button class="fab" id="fabInfo" onclick="openSheet()" title="Route">ℹ︎</button>
@@ -233,7 +238,10 @@ function renderLive(rows){
   const fresh=(rows||[]).filter(r=>now-new Date(r.updated_at).getTime()<300000);
   const haveLive=fresh.length>0;
   const seen={};
-  fresh.forEach(r=>{seen[r.device_id]=true;const pos=[r.lat,r.lng];
+  fresh.forEach(r=>{seen[r.device_id]=true;
+    const cl=fresh.filter(o=>Math.abs(o.lat-r.lat)<0.00018&&Math.abs(o.lng-r.lng)<0.00018);
+    let pos=[r.lat,r.lng];
+    if(cl.length>1){const k=cl.findIndex(o=>o.device_id===r.device_id),ang=2*Math.PI*k/cl.length,R=0.00012;pos=[r.lat+R*Math.sin(ang),r.lng+R*Math.cos(ang)/Math.cos(r.lat*Math.PI/180)];}
     if(liveMarkers[r.device_id])liveMarkers[r.device_id].setLatLng(pos).setIcon(rigIcon(r.heading||0));
     else liveMarkers[r.device_id]=L.marker(pos,{icon:rigIcon(r.heading||0)}).addTo(map).bindTooltip(r.name||'Rider');});
   Object.keys(liveMarkers).forEach(id=>{if(!seen[id]){map.removeLayer(liveMarkers[id]);delete liveMarkers[id];}});
@@ -261,6 +269,18 @@ function fillTrain(realN,back,front){const need=Math.max(0,5-realN);
 async function loadLive(){try{const{data,error}=await sb.from('rider_positions').select('*');if(error)throw error;renderLive(data);}catch(e){const dd=document.getElementById('dbg');if(dd)dd.textContent='⚠️ can\'t reach live data: '+(e.message||e);}}
 /* Polling, not a live WebSocket: every viewer just re-queries every 5s, so a big public (Facebook) crowd won't hit Supabase's realtime connection cap. */
 loadLive();setInterval(loadLive,3000);
+/* ===== rider message ticker ===== */
+let lastTicker='';
+async function loadMessages(){try{const since=new Date(Date.now()-3*3600*1000).toISOString();
+  const{data,error}=await sb.from('ride_messages').select('body,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(8);
+  if(error)return;const t=document.getElementById('ticker'),inner=document.getElementById('tickerInner');
+  const msgs=(data||[]).map(m=>m.body).reverse();
+  if(!msgs.length){t.classList.remove('on');lastTicker='';return;}
+  const txt='🎄     '+msgs.join('     🎄     ')+'     ';
+  if(txt!==lastTicker){inner.textContent=txt;lastTicker=txt;}
+  t.classList.add('on');
+}catch(e){}}
+loadMessages();setInterval(loadMessages,8000);
 /* Route editing is private to the organizer: only ?edit=1 shows the tools. Everyone else gets a view-only map. */
 if(!/[?&]edit=1/.test(location.search)){['fabEdit','editbar'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});}
 

@@ -68,6 +68,8 @@
     <div class="row" style="margin-top:9px"><button id="shareBtn" class="needon" onclick="toggleShare()">📡 Start — share my location</button></div>
     <div class="hint">One tap shares your location <b>and</b> keeps your screen awake — both at once. Sharing only works on ride day (Sat Dec 12, 1 PM–midnight). First time you'll enter the rider code; then your rig joins the train. Keep the app open and on top.</div>
     <div id="rstat" style="font-size:12px;color:var(--gold);margin-top:6px;min-height:15px"></div>
+    <div class="row" style="margin-top:9px"><input id="msgIn" maxlength="90" placeholder="Message to watchers…" style="flex:1;min-width:0;background:#0c1322;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px;font-size:14px"><button onclick="postMsg()">📢 Post</button></div>
+    <div class="hint">Post a short note that scrolls across watchers' screens — keep it friendly.</div>
   </div>
 </div>
 
@@ -186,6 +188,10 @@ function buildSel(){const el=document.getElementById('songSel');el.innerHTML='';
 function openSheet(){document.getElementById('sheet').classList.add('open');}
 function closeSheet(){document.getElementById('sheet').classList.remove('open');}
 function toggleCard(){document.getElementById('card').classList.toggle('min');}
+async function postMsg(){const i=document.getElementById('msgIn');const body=(i.value||'').trim();if(!body)return;
+  if(localStorage.getItem('ytr_code_ok')!=='1'){const c=((prompt('Enter the rider code to post:','')||'').trim().toUpperCase());if(c!==RIDE_CODE){alert('That code isn\'t right — posting is for riders.');return;}localStorage.setItem('ytr_code_ok','1');}
+  const rs=document.getElementById('rstat');
+  try{const{error}=await sb.from('ride_messages').insert({body:body.slice(0,90)});if(error)throw error;i.value='';if(rs)rs.textContent='📢 message posted to watchers';}catch(e){if(rs)rs.textContent='⚠️ message failed: '+(e.message||e);}}
 // Safety: if the app is left open, auto-stop sharing when the ride window closes.
 setInterval(()=>{if(sharing&&!rideOpen()&&!TEST)toggleShare();},30000);
 </script>
