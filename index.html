@@ -14,12 +14,16 @@
   #map{position:absolute;inset:0;background:#0a0e1a}
   #lightframe{position:absolute;inset:0;z-index:601;pointer-events:none}
   .ledge{position:absolute;display:flex;align-items:center;justify-content:space-between}
-  .ledge.top{top:2px;left:5px;right:5px;height:10px}
-  .ledge.bottom{bottom:2px;left:5px;right:5px;height:10px}
-  .ledge.left{left:2px;top:13px;bottom:13px;width:10px;flex-direction:column}
-  .ledge.right{right:2px;top:13px;bottom:13px;width:10px;flex-direction:column}
-  .bulb{width:8px;height:8px;border-radius:50%;animation:tk 1.4s infinite ease-in-out}
-  @keyframes tk{0%,100%{opacity:1}50%{opacity:.18}}
+  .ledge.top{top:2px;left:6px;right:6px;height:14px;background:linear-gradient(to bottom,transparent 44%,#1f6b38 44%,#1f6b38 54%,transparent 54%)}
+  .ledge.bottom{bottom:2px;left:6px;right:6px;height:14px;background:linear-gradient(to bottom,transparent 46%,#1f6b38 46%,#1f6b38 56%,transparent 56%)}
+  .ledge.left{left:2px;top:16px;bottom:16px;width:14px;flex-direction:column;background:linear-gradient(to right,transparent 44%,#1f6b38 44%,#1f6b38 54%,transparent 54%)}
+  .ledge.right{right:2px;top:16px;bottom:16px;width:14px;flex-direction:column;background:linear-gradient(to right,transparent 46%,#1f6b38 46%,#1f6b38 56%,transparent 56%)}
+  .bulb{position:relative;width:7px;height:10px;border-radius:50% 50% 50% 50% / 40% 40% 62% 62%;background:#fff;animation:glow 1.3s infinite ease-in-out}
+  .bulb::before{content:'';position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:2.5px;height:2.5px;background:#9aa;border-radius:1px 1px 0 0}
+  .ledge.bottom .bulb{transform:rotate(180deg)}
+  .ledge.left .bulb{transform:rotate(90deg)}
+  .ledge.right .bulb{transform:rotate(-90deg)}
+  @keyframes glow{0%,100%{box-shadow:0 0 2px var(--c),0 0 4px var(--c);filter:brightness(.85)}50%{box-shadow:0 0 7px var(--c),0 0 15px var(--c);filter:brightness(1.65)}}
   .topbar{position:absolute;top:5px;left:0;right:0;z-index:600;display:flex;align-items:center;gap:8px;
     padding:9px 12px;background:linear-gradient(180deg,rgba(10,14,26,.92),rgba(10,14,26,0));pointer-events:none}
   .title{font-weight:800;font-size:16px;text-shadow:0 1px 6px #000;display:flex;align-items:center;gap:7px}
@@ -331,7 +335,7 @@ function closeBoard(){document.getElementById('boardSheet').classList.remove('op
 /* Route editing is private to the organizer: only ?edit=1 shows the tools. Everyone else gets a view-only map. */
 if(!/[?&]edit=1/.test(location.search)){['fabEdit','editbar'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});}
 
-(function(){var C=['#ff4d5e','#36c06a','#ffcf5c','#4aa3ff','#ff8ad1','#fff2b0'];function fill(s,n){var E=document.querySelector(s);if(!E)return;for(var i=0;i<n;i++){var b=document.createElement('span');b.className='bulb';var c=C[i%C.length];b.style.background=c;b.style.boxShadow='0 0 5px '+c;b.style.animationDelay=((i%5)*0.26)+'s';E.appendChild(b);}}var W=window.innerWidth||360,H=window.innerHeight||640;fill('.ledge.top',Math.max(8,Math.round(W/22)));fill('.ledge.bottom',Math.max(8,Math.round(W/22)));fill('.ledge.left',Math.max(10,Math.round((H-26)/22)));fill('.ledge.right',Math.max(10,Math.round((H-26)/22)));})();
+(function(){var C=['#ff4d5e','#36c06a','#ffcf5c','#4aa3ff','#ff8ad1','#fff2b0'];function fill(s,n){var E=document.querySelector(s);if(!E)return;for(var i=0;i<n;i++){var b=document.createElement('span');b.className='bulb';var c=C[i%C.length];b.style.background=c;b.style.setProperty('--c',c);b.style.animationDelay=((i%5)*0.24)+'s';E.appendChild(b);}}var W=window.innerWidth||360,H=window.innerHeight||640;fill('.ledge.top',Math.max(8,Math.round(W/22)));fill('.ledge.bottom',Math.max(8,Math.round(W/22)));fill('.ledge.left',Math.max(10,Math.round((H-26)/22)));fill('.ledge.right',Math.max(10,Math.round((H-26)/22)));})();
 buildRoute();
 </script>
 </body>
