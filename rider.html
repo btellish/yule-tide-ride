@@ -140,7 +140,7 @@ async function toggleShare(){const b=document.getElementById('shareBtn');
   lastLL=null;
   sw=navigator.geolocation.watchPosition(async p=>{const ll=[p.coords.latitude,p.coords.longitude];
     let hd=p.coords.heading;if((hd==null||isNaN(hd))&&lastLL&&geoDist(lastLL,ll)>3)hd=bearingOf(lastLL,ll);if(hd==null||isNaN(hd))hd=0;lastLL=ll;
-    if(youM)youM.setLatLng(ll).setIcon(rigIcon(hd));else youM=L.marker(ll,{icon:rigIcon(hd)}).addTo(map);map.setView(ll,15);
+    if(youM){youM.setLatLng(ll).setIcon(rigIcon(hd));map.panTo(ll,{animate:true,duration:.6});}else{youM=L.marker(ll,{icon:rigIcon(hd)}).addTo(map);map.setView(ll,16);}
     try{await sb.from('rider_positions').upsert({device_id:DEVICE,name:RNAME||'Rider',lat:ll[0],lng:ll[1],heading:hd,updated_at:new Date().toISOString()});}catch(e){}},
     e=>{if(e.code===1)alert('Location permission is off — turn it on for this site so your rig can be tracked.');},{enableHighAccuracy:true,maximumAge:1000,timeout:12000});}
 
