@@ -53,6 +53,8 @@
   .sheet-inner{position:absolute;left:0;right:0;bottom:0;max-height:82%;overflow:auto;background:var(--panel);
     border-top-left-radius:18px;border-top-right-radius:18px;border-top:1px solid var(--line);padding:16px 16px 28px}
   .grab{width:40px;height:4px;border-radius:2px;background:#33405f;margin:0 auto 12px}
+  .bub{background:#111a2e;border:1px solid var(--line);border-radius:12px;padding:8px 11px;margin:6px 0;font-size:14px;color:var(--ink);word-break:break-word;line-height:1.35}
+  #fabBoard{bottom:364px}
   h3{margin:4px 0 10px;font-size:16px}ol{margin:0;padding-left:20px;line-height:1.5;font-size:14px;color:#cdd6ee}
   ol li{margin-bottom:5px}.note{font-size:12px;color:var(--dim);line-height:1.5;margin-top:10px}
 </style>
@@ -61,9 +63,10 @@
 <div class="lights"></div>
 <div id="map"></div>
 <div class="topbar"><div class="title"><span class="dot"></span>Yule Tide Ride</div><div class="tag">👀 Watch</div></div>
-<div class="ticker" id="ticker"><div id="tickerInner"></div></div>
+<div class="ticker" id="ticker" onclick="openBoard()" style="cursor:pointer"><div id="tickerInner"></div></div>
 
 <button class="fab" id="fabEdit" onclick="toggleEdit()" title="Edit route">✎</button>
+<button class="fab" id="fabBoard" onclick="openBoard()" title="Message board">📷</button>
 <button class="fab" id="fabInfo" onclick="openSheet()" title="Route">ℹ︎</button>
 <button class="fab" id="fabRoute" onclick="openRoute()" title="Route order">🗺</button>
 <div class="editbar" id="editbar">
@@ -93,6 +96,14 @@
     <li><b>Gas Valley Rd</b> → <b>168</b> (cross Rt 30, Jacks Diner, Legion) → fairgrounds</li>
   </ol>
   <div class="note">The train shows live once riders’ phones are sharing their location. Tap <b>“Where am I?”</b> to drop your spot and get a live countdown until the front of the train reaches you. “Demo the ride” animates a sample run meanwhile.</div>
+  </div>
+</div>
+
+<div class="sheet" id="boardSheet" onclick="if(event.target===this)closeBoard()">
+  <div class="sheet-inner"><div class="grab"></div>
+  <h3>📢 Message board</h3>
+  <div id="boardFeed" style="max-height:66vh;overflow:auto"></div>
+  <div class="note">Riders post these from the parade — new messages and photos appear automatically.</div>
   </div>
 </div>
 
@@ -290,8 +301,19 @@ async function loadMessages(){try{const since=new Date(Date.now()-3*3600*1000).t
   const txt='🎄     '+msgs.join('     🎄     ')+'     ';
   if(txt!==lastTicker){inner.textContent=txt;lastTicker=txt;}
   t.classList.add('on');
-}catch(e){}}
+}catch(e){}finally{loadBoard();}}
 loadMessages();setInterval(loadMessages,8000);
+/* ===== full photo + message board (watchers can open and view photos) ===== */
+function esc(s){return (s||'').replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c];});}
+async function loadBoard(){const sh=document.getElementById('boardSheet');if(!sh||!sh.classList.contains('open'))return;
+  try{const since=new Date(Date.now()-6*3600*1000).toISOString();
+  const{data,error}=await sb.from('ride_messages').select('body,media_url,created_at').gte('created_at',since).order('created_at',{ascending:true}).limit(100);
+  if(error)return;const rows=data||[];
+  const html=rows.length?rows.map(function(m){return '<div class="bub">'+(m.media_url?('<img src="'+m.media_url+'" style="max-width:100%;border-radius:8px;display:block;margin-top:2px">'+(m.body?'<div style="margin-top:4px">'+esc(m.body)+'</div>':'')):('🎄 '+esc(m.body)))+'</div>';}).join(''):'<div style="color:var(--dim);padding:6px">No messages or photos yet.</div>';
+  const f=document.getElementById('boardFeed');if(f){const atBottom=f.scrollHeight-f.scrollTop-f.clientHeight<60;f.innerHTML=html;if(atBottom)f.scrollTop=f.scrollHeight;}
+  }catch(e){}}
+function openBoard(){document.getElementById('boardSheet').classList.add('open');loadBoard();}
+function closeBoard(){document.getElementById('boardSheet').classList.remove('open');}
 /* Route editing is private to the organizer: only ?edit=1 shows the tools. Everyone else gets a view-only map. */
 if(!/[?&]edit=1/.test(location.search)){['fabEdit','editbar'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});}
 
