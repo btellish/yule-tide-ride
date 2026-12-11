@@ -191,13 +191,15 @@ function projDist(p,P){const c=cumDist(p);let best=1e18,bd=0;
   for(let i=1;i<p.length;i++){const A=p[i-1],B=p[i];const seg=hav(A,B)||1;const st=Math.max(2,Math.round(seg/40));
     for(let s=0;s<=st;s++){const f=s/st;const Q=[A[0]+f*(B[0]-A[0]),A[1]+f*(B[1]-A[1])];const d=hav(P,Q);if(d<best){best=d;bd=c[i-1]+f*seg;}}}return{along:bd,off:best};}
 
-let SPEED=8.9,trainAlong=0;
+let SPEED=8.9,trainAlong=0,trainSpeed=null,leadHist=[],ETA_BUFFER=90;
 function updateEta(){if(!youM)return;const P=[youM.getLatLng().lat,youM.getLatLng().lng];const yr=projDist(ROUTE,P);
   let ahead=yr.along-trainAlong;const big=document.getElementById('etaBig'),sub=document.getElementById('etaSub');
   if(yr.off>1600){big.textContent='—';sub.textContent='you look off the route';return;}
   if(ahead<-120){big.textContent='Passed';sub.textContent='the train already went by your spot';return;}
-  if(ahead<0)ahead=0;const m=Math.round((ahead/SPEED)/60);
-  big.textContent=m<=0?'Now':('~'+m+' min');sub.textContent='until the train reaches you · '+(ahead/1609).toFixed(1)+' mi · '+(SPEED*2.237).toFixed(0)+' mph';}
+  if(ahead<0)ahead=0;
+  const spd=(trainSpeed&&trainSpeed>0.4)?trainSpeed:SPEED;
+  let secs=ahead/spd-ETA_BUFFER;if(secs<0)secs=0;const m=Math.round(secs/60);
+  big.textContent=m<=0?'Get ready':('~'+m+' min');sub.textContent='until the train reaches you · '+(ahead/1609).toFixed(1)+' mi · '+(spd*2.237).toFixed(0)+' mph'+((trainSpeed&&trainSpeed>0.4)?' (live train pace)':'');}
 
 let demo=null;
 function toggleDemo(){const b=document.getElementById('demoBtn');
@@ -252,8 +254,12 @@ function renderLive(rows){
     if(liveMarkers[r.device_id])liveMarkers[r.device_id].setLatLng(pos).setIcon(rigIcon(r.heading||0));
     else liveMarkers[r.device_id]=L.marker(pos,{icon:rigIcon(r.heading||0)}).addTo(map).bindTooltip(r.name||'Rider');});
   Object.keys(liveMarkers).forEach(id=>{if(!seen[id]){map.removeLayer(liveMarkers[id]);delete liveMarkers[id];}});
-  if(haveLive){let lead=-1;fresh.forEach(r=>{const a=projDist(ROUTE,[r.lat,r.lng]).along;if(a>lead)lead=a;});trainAlong=lead;updateEta();
+  if(haveLive){let lead=-1;fresh.forEach(r=>{const a=projDist(ROUTE,[r.lat,r.lng]).along;if(a>lead)lead=a;});trainAlong=lead;
+    leadHist.push({t:now,a:lead});leadHist=leadHist.filter(h=>now-h.t<=90000);
+    if(leadHist.length>=2){const o=leadHist[0],n2=leadHist[leadHist.length-1],dt=(n2.t-o.t)/1000,da=n2.a-o.a;if(dt>8&&da>0)trainSpeed=0.6*(da/dt)+0.4*(trainSpeed||da/dt);}
+    updateEta();
     const nr=document.getElementById('nextRoad');if(nr&&wpAlong.length)nr.textContent='Next: '+nextRoad(lead);}
+  else{trainSpeed=null;leadHist=[];}
 }
 async function loadLive(){try{const{data}=await sb.from('rider_positions').select('*');renderLive(data);}catch(e){}}
 try{sb.channel('pos').on('postgres_changes',{event:'*',schema:'public',table:'rider_positions'},loadLive).subscribe();}catch(e){}
