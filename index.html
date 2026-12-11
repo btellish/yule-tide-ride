@@ -110,18 +110,14 @@
 const ROLE='watch';
 let WAYPOINTS=[[40.58706,-80.47572],[40.5862,-80.4628],[40.64246,-80.49804],[40.63903,-80.49855],[40.59222,-80.46917],[40.58209,-80.46744],[40.56207,-80.46250],[40.55867,-80.43749],[40.54626,-80.42874],[40.53078,-80.44632],[40.515,-80.540],[40.55313,-80.51564],[40.58706,-80.47572]];
 let ROUTE=WAYPOINTS.slice();
-async function buildRoute(){
-  try{const c=WAYPOINTS.map(p=>p[1]+','+p[0]).join(';');
-    const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+c+'?overview=full&geometries=geojson');
-    const j=await r.json();
-    ROUTE=(j.routes&&j.routes[0])?j.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]):WAYPOINTS.slice();
-  }catch(e){ROUTE=WAYPOINTS.slice();}
+function buildRoute(){
+  ROUTE=WAYPOINTS.slice();
   line.setLatLngs(ROUTE);line.setStyle({opacity:0});glow.setLatLngs(ROUTE);startM.setLatLng(ROUTE[0]);
   computeWp();styleRoute();drawNums();
   try{map.fitBounds(line.getBounds(),{padding:[40,40]});}catch(e){}
   placeTrain(0);
 }
-const LEGS=['Start · Fairgrounds','SR 168 → Hookstown','Georgetown Rd → Georgetown','Hill Rd → back to Hookstown','Pittsburgh Grade Rd','SR 30','Silver Slipper Rd','Pleasant Hills Rd','Harshaville Rd','Hanover Kendall Rd','Tomlinson Run Church Rd','Gas Valley Rd → 168 → Fairgrounds'];
+const LEGS=['SR 168 → Hookstown','Georgetown Rd','into Georgetown / Hill Rd','Hill Rd → back toward Hookstown','Pittsburgh Grade Rd','Rt 30','Silver Slipper Rd','Pleasant Hills Rd','Harshaville Rd','Hanover Kendall → 168 → Tomlinson Run Church','Tomlinson Run Church → Gas Valley','Gas Valley → 168 → Fairgrounds'];
 let wpAlong=[],segLayers=[],wpMarkers=[];
 function computeWp(){wpAlong=WAYPOINTS.map(w=>projDist(ROUTE,w).along);}
 function rampColor(t){return 'hsl('+((1-t)*140)+',85%,55%)';}
@@ -130,7 +126,8 @@ function styleRoute(){segLayers.forEach(l=>map.removeLayer(l));segLayers=[];cons
     segLayers.push(L.polyline(seg,{color:rampColor(k/(CH-1)),weight:5,opacity:.95}).addTo(map));}}
 function numIcon(n){return L.divIcon({className:'',html:'<div style="width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid #e0455b;color:#111;font-weight:800;font-size:12px;text-align:center;line-height:17px;box-shadow:0 0 6px rgba(0,0,0,.6)">'+n+'</div>',iconSize:[22,22],iconAnchor:[11,11]});}
 function drawNums(){if(editing)return;wpMarkers.forEach(m=>map.removeLayer(m));wpMarkers=[];
-  for(let i=0;i<WAYPOINTS.length-1;i++)wpMarkers.push(L.marker(WAYPOINTS[i],{icon:numIcon(i+1)}).addTo(map).bindTooltip((i+1)+'. '+(LEGS[i]||'Leg '+(i+1))));}
+  for(let i=0;i<WAYPOINTS.length-1;i++){const a=WAYPOINTS[i],b=WAYPOINTS[i+1],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    wpMarkers.push(L.marker(mid,{icon:numIcon(i+1)}).addTo(map).bindTooltip((i+1)+'. '+(LEGS[i]||'Leg '+(i+1))));}}
 function clearNums(){wpMarkers.forEach(m=>map.removeLayer(m));wpMarkers=[];}
 function nextRoad(along){for(let i=1;i<WAYPOINTS.length;i++){if((wpAlong[i]||0)>along+15)return (i<LEGS.length)?((i+1)+'. '+LEGS[i]):'Fairgrounds (finish)';}return 'Fairgrounds (finish)';}
 function buildLegList(){return LEGS.map((r,i)=>'<div style="display:flex;align-items:center;gap:9px;margin-bottom:7px"><span style="flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:'+rampColor(i/(LEGS.length-1))+';color:#111;font-weight:800;font-size:12px;text-align:center;line-height:24px">'+(i+1)+'</span><span style="font-size:14px">'+r+'</span></div>').join('');}

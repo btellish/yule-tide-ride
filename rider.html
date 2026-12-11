@@ -82,12 +82,8 @@ let line=L.polyline(ROUTE,{color:'#4aa3ff',weight:5,opacity:.9}).addTo(map);
 let glow=L.polyline(ROUTE,{color:'#9cc9ff',weight:11,opacity:.18}).addTo(map);
 let startM=L.marker(ROUTE[0],{icon:L.divIcon({html:'<div style="width:16px;height:16px;border-radius:50%;background:#36c06a;border:2px solid #fff;box-shadow:0 0 8px #36c06a"></div>',iconSize:[16,16],iconAnchor:[8,8]})}).addTo(map).bindPopup('Start / Finish');
 map.fitBounds(line.getBounds(),{padding:[40,40]});
-async function buildRoute(){
-  try{const c=WAYPOINTS.map(p=>p[1]+','+p[0]).join(';');
-    const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+c+'?overview=full&geometries=geojson');
-    const j=await r.json();
-    ROUTE=(j.routes&&j.routes[0])?j.routes[0].geometry.coordinates.map(x=>[x[1],x[0]]):WAYPOINTS.slice();
-  }catch(e){ROUTE=WAYPOINTS.slice();}
+function buildRoute(){
+  ROUTE=WAYPOINTS.slice();
   line.setLatLngs(ROUTE);glow.setLatLngs(ROUTE);startM.setLatLng(ROUTE[0]);
   try{map.fitBounds(line.getBounds(),{padding:[40,40]});}catch(e){}
 }
