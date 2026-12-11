@@ -17,8 +17,8 @@
   #edgeBottom{position:absolute;bottom:1px;left:0}
   .wire{fill:none;stroke:#2a7d45;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
   .scap{fill:#9aa}
-  .sbulb{animation:glow 1.3s infinite ease-in-out}
-  @keyframes glow{0%,100%{filter:drop-shadow(0 0 1px var(--c));opacity:.9}50%{filter:drop-shadow(0 0 5px var(--c)) drop-shadow(0 0 10px var(--c));opacity:1}}
+  .sbulb{animation:glow .55s steps(1,end) infinite}
+  @keyframes glow{0%,49%{opacity:1;filter:drop-shadow(0 0 4px var(--c)) drop-shadow(0 0 8px var(--c))}50%,100%{opacity:.12;filter:drop-shadow(0 0 1px var(--c))}}
   .topbar{position:absolute;top:5px;left:0;right:0;z-index:600;display:flex;align-items:center;gap:8px;
     padding:9px 12px;background:linear-gradient(180deg,rgba(10,14,26,.92),rgba(10,14,26,0));pointer-events:none}
   .title{font-weight:800;font-size:16px;text-shadow:0 1px 6px #000;display:flex;align-items:center;gap:7px}
