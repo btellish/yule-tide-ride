@@ -45,6 +45,8 @@
   .ticker{position:absolute;top:32px;left:0;right:0;z-index:595;background:rgba(10,14,26,.9);border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap;display:none}
   .ticker.on{display:block}
   #tickerInner{display:inline-block;padding:5px 0;color:var(--gold);font-weight:700;font-size:13px;animation:tscroll 18s linear infinite;will-change:transform}
+  .ticker.static #tickerInner{animation:none;padding-left:10px}
+  .tickhint{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;padding:0 12px 0 26px;font-size:11px;font-weight:800;color:var(--gold);white-space:nowrap;pointer-events:none;background:linear-gradient(90deg,rgba(10,14,26,0),rgba(10,14,26,.96) 45%)}
   @keyframes tscroll{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
   .xl{animation:tw .8s steps(1,end) infinite}.xl:nth-of-type(even){animation-delay:.4s}
   @keyframes tw{0%,49%{opacity:1}50%,100%{opacity:.08}}
@@ -63,7 +65,7 @@
 <div class="lights"></div>
 <div id="map"></div>
 <div class="topbar"><div class="title"><span class="dot"></span>Yule Tide Ride</div><div class="tag">👀 Watch</div></div>
-<div class="ticker" id="ticker" onclick="openBoard()" style="cursor:pointer"><div id="tickerInner"></div></div>
+<div class="ticker on static" id="ticker" onclick="openBoard()" style="cursor:pointer"><div id="tickerInner">📢 Message board &amp; rider photos</div><div class="tickhint">Tap to open ▸</div></div>
 
 <button class="fab" id="fabEdit" onclick="toggleEdit()" title="Edit route">✎</button>
 <button class="fab" id="fabBoard" onclick="openBoard()" title="Message board">📷</button>
@@ -297,10 +299,11 @@ async function loadMessages(){try{const since=new Date(Date.now()-3*3600*1000).t
   const{data,error}=await sb.from('ride_messages').select('body,media_url,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(8);
   if(error)return;const t=document.getElementById('ticker'),inner=document.getElementById('tickerInner');
   const msgs=(data||[]).map(m=>(m.body&&m.body.trim())?m.body:(m.media_url?'📷 photo on the board':'')).filter(Boolean).reverse();
-  if(!msgs.length){t.classList.remove('on');lastTicker='';return;}
+  t.classList.add('on');
+  if(!msgs.length){t.classList.add('static');inner.textContent='📢 Message board & rider photos';lastTicker='';return;}
+  t.classList.remove('static');
   const txt='🎄     '+msgs.join('     🎄     ')+'     ';
   if(txt!==lastTicker){inner.textContent=txt;lastTicker=txt;}
-  t.classList.add('on');
 }catch(e){}finally{loadBoard();}}
 loadMessages();setInterval(loadMessages,8000);
 /* ===== full photo + message board (watchers can open and view photos) ===== */
