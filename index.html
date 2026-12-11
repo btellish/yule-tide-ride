@@ -147,7 +147,7 @@ let line=L.polyline(ROUTE,{color:'#4aa3ff',weight:5,opacity:.9}).addTo(map);
 let glow=L.polyline(ROUTE,{color:'#9cc9ff',weight:24,opacity:.12}).addTo(map);
 map.fitBounds(line.getBounds(),{padding:[40,40]});
 const startIco=L.divIcon({html:'<div style="width:16px;height:16px;border-radius:50%;background:#36c06a;border:2px solid #fff;box-shadow:0 0 8px #36c06a"></div>',iconSize:[16,16],iconAnchor:[8,8]});
-let startM=L.marker(ROUTE[0],{icon:startIco}).addTo(map).bindPopup('Start / Finish — Fairgrounds').bindTooltip('START',{permanent:true,direction:'left',offset:[-8,0],className:'startlbl'});
+let startM=L.marker(ROUTE[0],{icon:startIco}).addTo(map).bindPopup('Start / Finish — Fairgrounds').bindTooltip('Start/End',{permanent:true,direction:'left',offset:[-8,0],className:'startlbl'});
 
 /* ---- oversized decorated side-by-side icon ---- */
 /* top-down decorated side-by-side with big fat tires */
