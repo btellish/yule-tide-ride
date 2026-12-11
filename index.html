@@ -94,7 +94,8 @@
 <div class="sheet" id="mediaSheet" onclick="if(event.target===this)closeMedia()">
   <div class="sheet-inner"><div class="grab"></div>
   <h3>📷 Ride photos &amp; clips</h3>
-  <div class="row"><button class="gold" onclick="document.getElementById('mediaFile').click()">➕ Add photo / video</button></div>
+  <div class="row"><button class="gold" onclick="addPhoto()">➕ Add photo / video</button></div>
+  <div style="font-size:12px;color:var(--dim);margin-top:6px">Posting is for parade riders (needs the rider code). Everyone can view.</div>
   <input id="mediaFile" type="file" accept="image/*,video/*" capture="environment" style="display:none" onchange="onMediaPick(event)">
   <div id="gallery" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:12px"></div>
   </div>
@@ -274,7 +275,9 @@ loadLive();setInterval(loadLive,5000);
 /* Route editing is private to the organizer: only ?edit=1 shows the tools. Everyone else gets a view-only map. */
 if(!/[?&]edit=1/.test(location.search)){['fabEdit','editbar'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});}
 
-/* ===== PHOTO / VIDEO WALL ===== */
+/* ===== PHOTO / VIDEO WALL (posting gated to riders by code) ===== */
+const PHOTO_CODE='YULE2026';
+function addPhoto(){if(localStorage.getItem('ytr_code_ok')!=='1'){const c=((prompt('Only Yule Tide Ride drivers can post. Enter the rider code:','')||'').trim().toUpperCase());if(c!==PHOTO_CODE){alert('That code isn\'t right — posting is for riders only.');return;}localStorage.setItem('ytr_code_ok','1');}document.getElementById('mediaFile').click();}
 function openMedia(){document.getElementById('mediaSheet').classList.add('open');loadGallery();}
 function closeMedia(){document.getElementById('mediaSheet').classList.remove('open');}
 async function onMediaPick(ev){const f=ev.target.files[0];if(!f)return;
