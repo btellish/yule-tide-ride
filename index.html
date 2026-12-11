@@ -124,7 +124,7 @@ async function buildRoute(){
   try{map.fitBounds(line.getBounds(),{padding:[40,40]});}catch(e){}
   placeTrain(0);
 }
-const LEGS=['SR 168 → Hookstown','Georgetown Rd','into Georgetown / Hill Rd','Hill Rd → back toward Hookstown','Pittsburgh Grade Rd','Rt 30','Silver Slipper Rd','Pleasant Hills Rd','Harshaville Rd','Hanover Kendall → 168 → Tomlinson Run Church','Tomlinson Run Church → Gas Valley','Gas Valley → 168 → Fairgrounds'];
+const LEGS=['Hookstown Fairgrounds → SR 168 → Hookstown','Georgetown Rd','into Georgetown / Hill Rd','Hill Rd → back toward Hookstown','Pittsburgh Grade Rd','Rt 30','Silver Slipper Rd','Pleasant Hills Rd','Harshaville Rd','Hanover Kendall → 168 → Tomlinson Run Church','Tomlinson Run Church → Gas Valley','Gas Valley → 168 → Fairgrounds'];
 let wpAlong=[],segLayers=[],wpMarkers=[];
 function computeWp(){wpAlong=WAYPOINTS.map(w=>projDist(ROUTE,w).along);}
 function rampColor(t){return 'hsl('+((1-t)*140)+',85%,55%)';}
