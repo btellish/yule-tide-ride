@@ -124,7 +124,9 @@ const SB_KEY='sb_publishable__5tPg_oo50btSC6jfnNC_A_cOfafi9C';
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
 let DEVICE=localStorage.getItem('ytr_device');if(!DEVICE){DEVICE='r_'+Math.random().toString(36).slice(2,10);localStorage.setItem('ytr_device',DEVICE);}
 let RNAME=localStorage.getItem('ytr_name')||'';
-let sharing=false,sw=null;
+let sharing=false,sw=null,lastLL=null;
+function bearingOf(a,b){const r=Math.PI/180,y=Math.sin((b[1]-a[1])*r)*Math.cos(b[0]*r),x=Math.cos(a[0]*r)*Math.sin(b[0]*r)-Math.sin(a[0]*r)*Math.cos(b[0]*r)*Math.cos((b[1]-a[1])*r);return (Math.atan2(y,x)/r+360)%360;}
+function geoDist(a,b){const r=Math.PI/180,R=6371000,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r,s=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(s));}
 async function toggleShare(){const b=document.getElementById('shareBtn');
   if(sharing){sharing=false;if(sw!==null)navigator.geolocation.clearWatch(sw);b.classList.remove('on');b.textContent='📡 Share my location: OFF';releaseWake();
     try{await sb.from('rider_positions').delete().eq('device_id',DEVICE);}catch(e){}
@@ -135,10 +137,12 @@ async function toggleShare(){const b=document.getElementById('shareBtn');
     localStorage.setItem('ytr_code_ok','1');}
   if(!RNAME){RNAME=((prompt('Name for your rig (shows on the map):','')||'').trim()).slice(0,24);localStorage.setItem('ytr_name',RNAME);}
   sharing=true;b.classList.add('on');b.textContent='📡 Share my location: ON';requestWake();
-  sw=navigator.geolocation.watchPosition(async p=>{const ll=[p.coords.latitude,p.coords.longitude],hd=p.coords.heading||0;
+  lastLL=null;
+  sw=navigator.geolocation.watchPosition(async p=>{const ll=[p.coords.latitude,p.coords.longitude];
+    let hd=p.coords.heading;if((hd==null||isNaN(hd))&&lastLL&&geoDist(lastLL,ll)>3)hd=bearingOf(lastLL,ll);if(hd==null||isNaN(hd))hd=0;lastLL=ll;
     if(youM)youM.setLatLng(ll).setIcon(rigIcon(hd));else youM=L.marker(ll,{icon:rigIcon(hd)}).addTo(map);map.setView(ll,15);
     try{await sb.from('rider_positions').upsert({device_id:DEVICE,name:RNAME||'Rider',lat:ll[0],lng:ll[1],heading:hd,updated_at:new Date().toISOString()});}catch(e){}},
-    ()=>{},{enableHighAccuracy:true,maximumAge:2000,timeout:10000});}
+    e=>{if(e.code===1)alert('Location permission is off — turn it on for this site so your rig can be tracked.');},{enableHighAccuracy:true,maximumAge:1000,timeout:12000});}
 
 /* ===== synced carol player (public domain) ===== */
 const N={C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880,B4:493.88,G4:392,A4:440};
