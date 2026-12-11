@@ -272,10 +272,13 @@ function renderLive(rows){
   const seen={};
   let leadId=null,leadA=-1;
   fresh.forEach(r=>{const a=projDist(ROUTE,[r.lat,r.lng]).along;if(a>leadA){leadA=a;leadId=r.device_id;}});
-  fresh.forEach(r=>{seen[r.device_id]=true;
+  /* Show at most 5 rigs even with many riders: keep the real front and real back, plus evenly-spaced picks between. */
+  let shown=fresh;
+  if(fresh.length>5){const srt=fresh.map(r=>({r,a:projDist(ROUTE,[r.lat,r.lng]).along})).sort((x,y)=>x.a-y.a);const n=srt.length;const want=[...new Set([0,Math.round((n-1)*0.25),Math.round((n-1)*0.5),Math.round((n-1)*0.75),n-1])];shown=want.map(i=>srt[i].r);}
+  shown.forEach(r=>{seen[r.device_id]=true;
     const santa=(r.device_id===leadId);
     const label=santa?('🎅 '+(r.name||'Santa')+' — lead'):(r.name||'Rider');
-    const cl=fresh.filter(o=>Math.abs(o.lat-r.lat)<0.00018&&Math.abs(o.lng-r.lng)<0.00018);
+    const cl=shown.filter(o=>Math.abs(o.lat-r.lat)<0.00018&&Math.abs(o.lng-r.lng)<0.00018);
     let pos=[r.lat,r.lng];
     if(cl.length>1){const k=cl.findIndex(o=>o.device_id===r.device_id),ang=2*Math.PI*k/cl.length,R=0.00012;pos=[r.lat+R*Math.sin(ang),r.lng+R*Math.cos(ang)/Math.cos(r.lat*Math.PI/180)];}
     if(liveMarkers[r.device_id]){liveMarkers[r.device_id].setLatLng(pos).setIcon(rigIcon(r.heading||0,santa));liveMarkers[r.device_id].setTooltipContent(label);}
@@ -291,7 +294,7 @@ function renderLive(rows){
     trains.forEach(m=>m.setOpacity(0)); /* no filler rigs — show only riders who are actually sharing */
     updateEta();
     /* keep the live rig(s) on screen so movement is visible; only re-frame when one drifts out of view */
-    try{const pts=fresh.map(r=>[r.lat,r.lng]);if(youM)pts.push([youM.getLatLng().lat,youM.getLatLng().lng]);const rb=L.latLngBounds(pts);if(!liveView||!map.getBounds().contains(rb)){map.fitBounds(rb.pad(0.3),{maxZoom:15});liveView=true;}}catch(e){}
+    try{const pts=shown.map(r=>[r.lat,r.lng]);if(youM)pts.push([youM.getLatLng().lat,youM.getLatLng().lng]);const rb=L.latLngBounds(pts);if(!liveView||!map.getBounds().contains(rb)){map.fitBounds(rb.pad(0.3),{maxZoom:15});liveView=true;}}catch(e){}
     const nr=document.getElementById('nextRoad');if(nr&&wpAlong.length)nr.textContent='Next: '+nextRoad(lead);
   } else { if(!demo)trains.forEach(m=>m.setOpacity(0));trainSpeed=null;leadHist=[];liveView=false;
     const nr=document.getElementById('nextRoad');if(nr)nr.textContent='Waiting for the ride to start'; }

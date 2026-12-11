@@ -157,7 +157,7 @@ async function buildRoute(){
 buildRoute();
 
 /* top-down decorated side-by-side with big fat tires */
-function rigSVG(){return '<svg width="50" height="58" viewBox="0 0 50 58">'
+function rigSVG(santa){return '<svg width="50" height="58" viewBox="0 0 50 58">'
  +'<rect x="2" y="9" width="12" height="18" rx="5" fill="#141414"/><rect x="36" y="9" width="12" height="18" rx="5" fill="#141414"/>'
  +'<rect x="2" y="33" width="12" height="18" rx="5" fill="#141414"/><rect x="36" y="33" width="12" height="18" rx="5" fill="#141414"/>'
  +'<rect x="6" y="12" width="4" height="12" rx="2" fill="#2e2e2e"/><rect x="40" y="12" width="4" height="12" rx="2" fill="#2e2e2e"/>'
@@ -168,9 +168,29 @@ function rigSVG(){return '<svg width="50" height="58" viewBox="0 0 50 58">'
  +'<circle class="xl" cx="14" cy="8" r="3" fill="#ff5470"/><circle class="xl" cx="25" cy="6" r="3" fill="#ffcf5c"/><circle class="xl" cx="36" cy="8" r="3" fill="#36c06a"/>'
  +'<circle class="xl" cx="12" cy="21" r="2.7" fill="#4aa3ff"/><circle class="xl" cx="38" cy="21" r="2.7" fill="#ff5470"/>'
  +'<circle class="xl" cx="12" cy="40" r="2.7" fill="#36c06a"/><circle class="xl" cx="38" cy="40" r="2.7" fill="#ffcf5c"/>'
- +'<circle class="xl" cx="25" cy="51" r="3" fill="#ff5470"/></svg>';}
-function rigIcon(b){return L.divIcon({className:'rigwrap',html:'<div class="rig" style="transform:rotate('+(b||0)+'deg)">'+rigSVG()+'</div>',iconSize:[50,58],iconAnchor:[25,29]});}
-let youM=null;
+ +'<circle class="xl" cx="25" cy="51" r="3" fill="#ff5470"/>'
+ +(santa?('<circle cx="25" cy="18" r="4.1" fill="#f2caa6"/>'
+   +'<path d="M20.8 18 Q25 24.5 29.2 18 Q29.2 21.3 25 22.2 Q20.8 21.3 20.8 18Z" fill="#fff"/>'
+   +'<path d="M20.4 13 Q25 4 30.4 12.2 Z" fill="#d82e2e"/>'
+   +'<rect x="19.8" y="12.2" width="10.8" height="2.9" rx="1.4" fill="#fff"/>'
+   +'<circle cx="30.6" cy="11.2" r="2.1" fill="#fff"/>'):'')
+ +'</svg>';}
+function rigIcon(b,santa){return L.divIcon({className:'rigwrap',html:'<div class="rig" style="transform:rotate('+(b||0)+'deg)">'+rigSVG(santa)+'</div>',iconSize:[50,58],iconAnchor:[25,29]});}
+let youM=null,liveMarkers={};
+function hav(a,b){const R=6371000,t=x=>x*Math.PI/180;const dLat=t(b[0]-a[0]),dLng=t(b[1]-a[1]);const s=Math.sin(dLat/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(s));}
+function cumDist(p){let c=[0];for(let i=1;i<p.length;i++)c.push(c[i-1]+hav(p[i-1],p[i]));return c;}
+function projAlong(P){const c=cumDist(ROUTE);let best=1e18,bd=0;for(let i=1;i<ROUTE.length;i++){const A=ROUTE[i-1],B=ROUTE[i],seg=hav(A,B);const st=Math.max(1,Math.ceil(seg/15));for(let s=0;s<=st;s++){const f=s/st;const Q=[A[0]+f*(B[0]-A[0]),A[1]+f*(B[1]-A[1])];const d=hav(P,Q);if(d<best){best=d;bd=c[i-1]+f*seg;}}}return bd;}
+/* Show the rest of the group on the rider's map too — up to 5 other rigs, keeping the real front and back, Santa on the front. */
+function renderTrain(rows){const now=Date.now();let fresh=(rows||[]).filter(r=>now-new Date(r.updated_at).getTime()<300000&&r.device_id!==DEVICE);
+  let shown=fresh;
+  if(fresh.length>5){const srt=fresh.map(r=>({r,a:projAlong([r.lat,r.lng])})).sort((x,y)=>x.a-y.a);const n=srt.length;const want=[...new Set([0,Math.round((n-1)*0.25),Math.round((n-1)*0.5),Math.round((n-1)*0.75),n-1])];shown=want.map(i=>srt[i].r);}
+  let leadId=null,leadA=-1;shown.forEach(r=>{const a=projAlong([r.lat,r.lng]);if(a>leadA){leadA=a;leadId=r.device_id;}});
+  const seen={};
+  shown.forEach(r=>{seen[r.device_id]=true;const santa=(r.device_id===leadId);const label=santa?('🎅 '+(r.name||'Santa')):(r.name||'Rider');
+    if(liveMarkers[r.device_id]){liveMarkers[r.device_id].setLatLng([r.lat,r.lng]).setIcon(rigIcon(r.heading||0,santa));liveMarkers[r.device_id].setTooltipContent(label);}
+    else liveMarkers[r.device_id]=L.marker([r.lat,r.lng],{icon:rigIcon(r.heading||0,santa)}).addTo(map).bindTooltip(label);});
+  Object.keys(liveMarkers).forEach(id=>{if(!seen[id]){map.removeLayer(liveMarkers[id]);delete liveMarkers[id];}});}
+async function loadTrain(){try{const{data,error}=await sb.from('rider_positions').select('*');if(error)return;renderTrain(data);}catch(e){}}
 
 /* ===== Supabase + location sharing ===== */
 const SB_URL='https://hxurhirwlmampjvejymm.supabase.co';
@@ -282,6 +302,7 @@ async function postMsg(inputId){const i=document.getElementById(inputId||'msgIn'
   try{const{error}=await sb.from('ride_messages').insert({body:body.slice(0,120),device_id:DEVICE});if(error)throw error;i.value='';closeCompose();if(rs)rs.textContent='📢 posted';loadMsgs();}catch(e){if(rs)rs.textContent='⚠️ post failed: '+(e.message||e);}}
 // Safety: if the app is left open, auto-stop sharing when the ride window closes.
 setInterval(()=>{if(sharing&&!rideOpen()&&!TEST)toggleShare();},30000);
+loadTrain();setInterval(loadTrain,4000);
 (function(){var NS='http://www.w3.org/2000/svg',C=['#ff4d5e','#36c06a','#ffcf5c','#4aa3ff','#ff8ad1','#fff2b0'];function buildH(el,mirror,W){if(!el)return;var T=18,near=2,far=10,step=30;el.setAttribute('width',W);el.setAttribute('height',T);function cc(v){return mirror?(T-v):v;}var pts=[],k=0;for(var x=8;x<=W-8;x+=step){pts.push([x,(k%2===0)?near:far]);k++;}var wire=document.createElementNS(NS,'polyline');wire.setAttribute('class','wire');wire.setAttribute('points',pts.map(function(p){return p[0]+','+cc(p[1]);}).join(' '));el.appendChild(wire);var bi=0;pts.forEach(function(p){if(p[1]!==far)return;var c=C[bi%C.length];bi++;var cap=document.createElementNS(NS,'rect');cap.setAttribute('class','scap');cap.setAttribute('width',2);cap.setAttribute('height',2);cap.setAttribute('x',p[0]-1);cap.setAttribute('y',cc(far)-1);var b=document.createElementNS(NS,'ellipse');b.setAttribute('class','sbulb');b.setAttribute('rx',3);b.setAttribute('ry',3.5);b.setAttribute('fill',c);b.style.setProperty('--c',c);b.style.animationDelay=((bi%5)*0.24)+'s';b.setAttribute('cx',p[0]);b.setAttribute('cy',cc(far+4));el.appendChild(cap);el.appendChild(b);});}var W=window.innerWidth||360;buildH(document.getElementById('edgeTop'),false,W);buildH(document.getElementById('edgeBottom'),true,W);})();
 </script>
 </body>
