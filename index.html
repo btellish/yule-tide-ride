@@ -20,7 +20,7 @@
   .title .dot{width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
   .tag{margin-left:auto;font-size:12px;font-weight:700;color:#0a0e1a;background:var(--blue);border-radius:999px;padding:4px 10px}
   .card{position:absolute;left:10px;right:10px;bottom:10px;z-index:600;background:rgba(17,23,40,.94);
-    border:1px solid var(--line);border-radius:16px;padding:12px 14px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+    border:1px solid var(--line);border-radius:16px;padding:10px 12px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.5)}
   .eta{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
   .eta b{font-size:25px;color:var(--gold);line-height:1}
   .eta span{color:var(--dim);font-size:13px}
@@ -77,13 +77,15 @@
 </div>
 
 <div class="card">
-  <div style="font-weight:800;font-size:15px;margin-bottom:6px;color:var(--gold)">🎄 Yule Tide Ride — live train</div>
-  <div id="nextRoad" style="font-size:13px;color:var(--gold);font-weight:700;margin-bottom:8px">Next: —</div>
-  <div class="row">
-    <button class="primary" onclick="locateMe()">📍 Locate Me</button>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div style="flex:1;min-width:0">
+      <div style="font-weight:800;font-size:14px;color:var(--gold);line-height:1.2">🎄 Yule Tide Ride</div>
+      <div id="nextRoad" style="font-size:12px;color:var(--gold);font-weight:700;margin-top:3px">Waiting for the ride to start</div>
+    </div>
+    <button class="primary" onclick="locateMe()" style="flex:0 0 auto;padding:10px 14px;white-space:nowrap">📍 Locate Me</button>
   </div>
-  <div class="legend"><span><i style="background:var(--gold)"></i>The train</span><span><i style="background:var(--grn)"></i>Start/finish</span><span><i style="background:var(--accent)"></i>You</span><span><i style="background:var(--blue)"></i>Route</span></div>
-  <div id="dbg" style="font-size:11px;color:var(--dim);margin-top:6px;text-align:center">waiting for riders…</div>
+  <div class="legend" style="margin-top:8px"><span><i style="background:var(--gold)"></i>The train</span><span><i style="background:var(--grn)"></i>Start/finish</span><span><i style="background:var(--accent)"></i>You</span><span><i style="background:var(--blue)"></i>Route</span></div>
+  <div id="dbg" style="font-size:11px;color:var(--dim);margin-top:5px;text-align:center">waiting for riders…</div>
 </div>
 
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()">
@@ -281,7 +283,8 @@ function renderLive(rows){
     /* keep the live rig(s) on screen so movement is visible; only re-frame when one drifts out of view */
     try{const pts=fresh.map(r=>[r.lat,r.lng]);if(youM)pts.push([youM.getLatLng().lat,youM.getLatLng().lng]);const rb=L.latLngBounds(pts);if(!liveView||!map.getBounds().contains(rb)){map.fitBounds(rb.pad(0.3),{maxZoom:15});liveView=true;}}catch(e){}
     const nr=document.getElementById('nextRoad');if(nr&&wpAlong.length)nr.textContent='Next: '+nextRoad(lead);
-  } else { if(!demo)trains.forEach(m=>m.setOpacity(0));trainSpeed=null;leadHist=[];liveView=false; }
+  } else { if(!demo)trains.forEach(m=>m.setOpacity(0));trainSpeed=null;leadHist=[];liveView=false;
+    const nr=document.getElementById('nextRoad');if(nr)nr.textContent='Waiting for the ride to start'; }
   const dd=document.getElementById('dbg');if(dd)dd.textContent=haveLive?('🚂 '+fresh.length+' rider'+(fresh.length>1?'s':'')+' sharing now'):'waiting for riders to share…';
 }
 function fillTrain(realN,back,front){const need=Math.max(0,5-realN);
