@@ -73,6 +73,7 @@
     <button class="primary" onclick="locateMe()">📍 Where am I?</button>
   </div>
   <div class="legend"><span><i style="background:var(--gold)"></i>The train</span><span><i style="background:var(--grn)"></i>Start/finish</span><span><i style="background:var(--accent)"></i>You</span><span><i style="background:var(--blue)"></i>Route</span></div>
+  <div id="dbg" style="font-size:11px;color:var(--dim);margin-top:6px;text-align:center">waiting for riders…</div>
 </div>
 
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()">
@@ -252,6 +253,7 @@ function renderLive(rows){
     updateEta();
     const nr=document.getElementById('nextRoad');if(nr&&wpAlong.length)nr.textContent='Next: '+nextRoad(lead);
   } else { if(!demo)trains.forEach(m=>m.setOpacity(0));trainSpeed=null;leadHist=[]; }
+  const dd=document.getElementById('dbg');if(dd)dd.textContent=haveLive?('🚂 '+fresh.length+' rider'+(fresh.length>1?'s':'')+' sharing now'):'waiting for riders to share…';
 }
 function fillTrain(realN,back,front){const need=Math.max(0,5-realN);
   for(let i=0;i<trains.length;i++){
@@ -259,7 +261,7 @@ function fillTrain(realN,back,front){const need=Math.max(0,5-realN);
       const pos=ptAtDist(ROUTE,d),ah=ptAtDist(ROUTE,d+8);trains[i].setLatLng(pos).setIcon(rigIcon(bearing(pos,ah))).setOpacity(1);}
     else trains[i].setOpacity(0);
   }}
-async function loadLive(){try{const{data}=await sb.from('rider_positions').select('*');renderLive(data);}catch(e){}}
+async function loadLive(){try{const{data,error}=await sb.from('rider_positions').select('*');if(error)throw error;renderLive(data);}catch(e){const dd=document.getElementById('dbg');if(dd)dd.textContent='⚠️ can\'t reach live data: '+(e.message||e);}}
 /* Polling, not a live WebSocket: every viewer just re-queries every 5s, so a big public (Facebook) crowd won't hit Supabase's realtime connection cap. */
 loadLive();setInterval(loadLive,5000);
 /* Route editing is private to the organizer: only ?edit=1 shows the tools. Everyone else gets a view-only map. */

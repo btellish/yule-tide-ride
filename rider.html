@@ -67,6 +67,7 @@
     </div>
     <div class="row" style="margin-top:9px"><button id="shareBtn" class="needon" onclick="toggleShare()">📡 Start — share my location</button></div>
     <div class="hint">One tap shares your location <b>and</b> keeps your screen awake — both at once. Sharing only works on ride day (Sat Dec 12, 1 PM–midnight). First time you'll enter the rider code; then your rig joins the train. Keep the app open and on top.</div>
+    <div id="rstat" style="font-size:12px;color:var(--gold);margin-top:6px;min-height:15px"></div>
   </div>
 </div>
 
@@ -144,7 +145,7 @@ async function toggleShare(){const b=document.getElementById('shareBtn');
   if(sharing){sharing=false;if(sw!==null)navigator.geolocation.clearWatch(sw);b.classList.remove('on');b.classList.add('needon');b.textContent='📡 Start — share my location';releaseWake();
     try{await sb.from('rider_positions').delete().eq('device_id',DEVICE);}catch(e){}
     if(youM){map.removeLayer(youM);youM=null;}return;}
-  if(!rideOpen()&&!TEST){alert('Location sharing is only open on ride day — Saturday, Dec 12, 1:00 PM to midnight. See you then!');return;}
+  if(!rideOpen()&&!TEST){const rs=document.getElementById('rstat');if(rs)rs.textContent='🔒 Sharing opens Sat Dec 12, 1 PM. To test now, add ?test=1 to the end of the link.';alert('Location sharing is only open on ride day — Saturday, Dec 12, 1:00 PM to midnight. See you then!');return;}
   if(!navigator.geolocation){alert('Location not available on this device.');return;}
   if(localStorage.getItem('ytr_code_ok')!=='1'){const c=((prompt('Enter the rider code to turn on location sharing:','')||'').trim().toUpperCase());
     if(c!==RIDE_CODE){alert('That code isn\'t right. Ask the ride organizer for the rider code.');return;}
@@ -155,8 +156,8 @@ async function toggleShare(){const b=document.getElementById('shareBtn');
   sw=navigator.geolocation.watchPosition(async p=>{const ll=[p.coords.latitude,p.coords.longitude];
     let hd=p.coords.heading;if((hd==null||isNaN(hd))&&lastLL&&geoDist(lastLL,ll)>3)hd=bearingOf(lastLL,ll);if(hd==null||isNaN(hd))hd=0;lastLL=ll;
     if(youM){youM.setLatLng(ll).setIcon(rigIcon(hd));map.panTo(ll,{animate:true,duration:.6});}else{youM=L.marker(ll,{icon:rigIcon(hd)}).addTo(map);map.setView(ll,16);}
-    try{await sb.from('rider_positions').upsert({device_id:DEVICE,name:RNAME||'Rider',lat:ll[0],lng:ll[1],heading:hd,updated_at:new Date().toISOString()});}catch(e){}},
-    e=>{if(e.code===1)alert('Location permission is off — turn it on for this site so your rig can be tracked.');},{enableHighAccuracy:true,maximumAge:1000,timeout:12000});}
+    try{const{error}=await sb.from('rider_positions').upsert({device_id:DEVICE,name:RNAME||'Rider',lat:ll[0],lng:ll[1],heading:hd,updated_at:new Date().toISOString()});const rs=document.getElementById('rstat');if(rs)rs.textContent=error?('⚠️ send failed: '+error.message):('📡 sharing live — last sent '+new Date().toLocaleTimeString());}catch(e){const rs=document.getElementById('rstat');if(rs)rs.textContent='⚠️ send error: '+(e.message||e);}},
+    e=>{const rs=document.getElementById('rstat');if(rs)rs.textContent='⚠️ location: '+(e.code===1?'permission denied — allow location for this site':(e.message||('error '+e.code)));if(e.code===1)alert('Location permission is off — turn it on for this site so your rig can be tracked.');},{enableHighAccuracy:true,maximumAge:1000,timeout:12000});}
 
 /* ===== synced carol player (public domain) ===== */
 const N={C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880,B4:493.88,G4:392,A4:440};
